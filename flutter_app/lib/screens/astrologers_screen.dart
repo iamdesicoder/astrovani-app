@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
@@ -188,14 +190,23 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
                               CircleAvatar(
                                 radius: 28,
                                 backgroundColor: Color(astro.accentColorValue),
-                                child: Text(
-                                  astro.avatarInitials,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 18,
-                                  ),
-                                ),
+                                backgroundImage: (!kIsWeb &&
+                                        astro.profileImagePath != null &&
+                                        File(astro.profileImagePath!).existsSync())
+                                    ? FileImage(File(astro.profileImagePath!))
+                                    : null,
+                                child: (!kIsWeb &&
+                                        astro.profileImagePath != null &&
+                                        File(astro.profileImagePath!).existsSync())
+                                    ? null
+                                    : Text(
+                                        astro.avatarInitials,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 18,
+                                        ),
+                                      ),
                               ),
                               Positioned(
                                 right: 0,

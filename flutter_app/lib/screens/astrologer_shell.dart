@@ -174,10 +174,11 @@ class _AstrologerShellState extends State<AstrologerShell> {
                               title: 'Live Q&A with ${astro.name}',
                               host: astro,
                               initialViewers: 42,
-                              topicTag: astro.specialties.first,
+                              topicTag: astro.specialties.isNotEmpty ? astro.specialties.first : 'Vedic',
                               streamProvider: 'agora',
                             ),
                             onOpenWallet: () {},
+                            isBroadcaster: true,
                           ),
                         ),
                       );

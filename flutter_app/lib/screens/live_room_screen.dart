@@ -1,5 +1,8 @@
 import 'dart:async';
+import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:permission_handler/permission_handler.dart';
 import '../config/app_config.dart';
 import '../data/mock_data.dart';
 import '../models/models.dart';
@@ -9,24 +12,41 @@ import '../state/app_state.dart';
 class LiveRoomScreen extends StatefulWidget {
   final LiveSessionItem session;
   final VoidCallback onOpenWallet;
+  final bool isBroadcaster;
 
   const LiveRoomScreen({
     super.key,
     required this.session,
     required this.onOpenWallet,
+    this.isBroadcaster = false,
   });
 
   @override
   State<LiveRoomScreen> createState() => _LiveRoomScreenState();
 }
 
-class _LiveRoomScreenState extends State<LiveRoomScreen> {
+class _LiveRoomScreenState extends State<LiveRoomScreen> with WidgetsBindingObserver {
   final _commentCtrl = TextEditingController();
   final _scrollCtrl = ScrollController();
   final _socketService = SocketService();
   final List<LiveComment> _comments = [];
 
+  // Real Camera & Audio state (for Astrologer broadcaster)
+  CameraController? _cameraController;
+  List<CameraDescription> _cameras = [];
+  int _selectedCameraIdx = 0;
+  bool _isInitializingMedia = false;
+  bool _permissionGranted = false;
+  bool _permissionPermanentlyDenied = false;
+  String? _mediaError;
+
+  bool _isMicMuted = false;
+  bool _isCameraOff = false;
+  bool _isTorchOn = false;
+
   late int _viewerCount;
+  int _liveSeconds = 0;
+  Timer? _durationTimer;
   Timer? _demoAudienceTimer;
   String? _giftBannerText;
   bool _initialized = false;
@@ -42,13 +62,198 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _viewerCount = widget.session.initialViewers + 1;
     _comments.add(LiveComment(
       id: 'welcome',
       senderName: 'System',
-      text: 'Welcome to ${widget.session.host.name}\'s Live Session!',
+      text: widget.isBroadcaster
+          ? 'Broadcast live! Your camera & microphone are active.'
+          : 'Welcome to ${widget.session.host.name}\'s Live Session!',
       isSystem: true,
     ));
+
+    _durationTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _liveSeconds++);
+    });
+
+    if (widget.isBroadcaster) {
+      _requestPermissionsAndStartCamera();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!widget.isBroadcaster || !_permissionGranted) return;
+    final ctrl = _cameraController;
+    if (ctrl == null || !ctrl.value.isInitialized) return;
+
+    if (state == AppLifecycleState.inactive) {
+      ctrl.dispose();
+      _cameraController = null;
+    } else if (state == AppLifecycleState.resumed && !_isCameraOff) {
+      _startCameraAtIndex(_selectedCameraIdx);
+    }
+  }
+
+  Future<void> _requestPermissionsAndStartCamera() async {
+    setState(() {
+      _isInitializingMedia = true;
+      _mediaError = null;
+      _permissionPermanentlyDenied = false;
+    });
+
+    try {
+      if (!kIsWeb) {
+        final statuses = await [
+          Permission.camera,
+          Permission.microphone,
+        ].request();
+
+        final camStatus = statuses[Permission.camera]!;
+        final micStatus = statuses[Permission.microphone]!;
+
+        if (camStatus.isPermanentlyDenied || micStatus.isPermanentlyDenied) {
+          if (!mounted) return;
+          setState(() {
+            _isInitializingMedia = false;
+            _permissionGranted = false;
+            _permissionPermanentlyDenied = true;
+            _mediaError =
+                'Camera & Microphone permissions were permanently denied. Enable them in App Settings to go live.';
+          });
+          return;
+        }
+
+        if (!camStatus.isGranted || !micStatus.isGranted) {
+          if (!mounted) return;
+          setState(() {
+            _isInitializingMedia = false;
+            _permissionGranted = false;
+            _mediaError =
+                'Both Camera and Microphone permissions are required to start a live broadcast.';
+          });
+          return;
+        }
+      }
+
+      _permissionGranted = true;
+      _cameras = await availableCameras();
+      if (_cameras.isEmpty) {
+        if (!mounted) return;
+        setState(() {
+          _isInitializingMedia = false;
+          _mediaError = 'No camera detected on this device.';
+        });
+        return;
+      }
+
+      // Prefer front camera for astrologer live broadcast
+      final frontIdx = _cameras.indexWhere(
+        (c) => c.lensDirection == CameraLensDirection.front,
+      );
+      _selectedCameraIdx = frontIdx != -1 ? frontIdx : 0;
+
+      await _startCameraAtIndex(_selectedCameraIdx);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isInitializingMedia = false;
+        _mediaError = 'Failed to start camera/audio: $e';
+      });
+    }
+  }
+
+  Future<void> _startCameraAtIndex(int index) async {
+    if (_cameras.isEmpty) return;
+    final oldCtrl = _cameraController;
+    _cameraController = null;
+    await oldCtrl?.dispose();
+
+    final controller = CameraController(
+      _cameras[index],
+      ResolutionPreset.medium,
+      enableAudio: !_isMicMuted,
+    );
+
+    try {
+      await controller.initialize();
+      if (!mounted) {
+        await controller.dispose();
+        return;
+      }
+      setState(() {
+        _cameraController = controller;
+        _isInitializingMedia = false;
+        _isTorchOn = false;
+      });
+    } on CameraException catch (e) {
+      await controller.dispose();
+      if (!mounted) return;
+      setState(() {
+        _isInitializingMedia = false;
+        _mediaError = 'Camera error (${e.code}): ${e.description ?? ''}';
+      });
+    }
+  }
+
+  Future<void> _flipCamera() async {
+    if (_cameras.length < 2 || _isCameraOff) return;
+    setState(() => _isInitializingMedia = true);
+    _selectedCameraIdx = (_selectedCameraIdx + 1) % _cameras.length;
+    await _startCameraAtIndex(_selectedCameraIdx);
+  }
+
+  Future<void> _toggleMic() async {
+    setState(() => _isMicMuted = !_isMicMuted);
+    if (!_isCameraOff && _permissionGranted) {
+      await _startCameraAtIndex(_selectedCameraIdx);
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 1),
+        content: Text(_isMicMuted ? 'Microphone muted' : 'Microphone live'),
+      ),
+    );
+  }
+
+  Future<void> _toggleCamera() async {
+    if (!_permissionGranted) return;
+    if (_isCameraOff) {
+      setState(() {
+        _isCameraOff = false;
+        _isInitializingMedia = true;
+      });
+      await _startCameraAtIndex(_selectedCameraIdx);
+    } else {
+      final oldCtrl = _cameraController;
+      setState(() {
+        _isCameraOff = true;
+        _cameraController = null;
+        _isTorchOn = false;
+      });
+      await oldCtrl?.dispose();
+    }
+  }
+
+  Future<void> _toggleTorch() async {
+    final ctrl = _cameraController;
+    if (ctrl == null || !ctrl.value.isInitialized) return;
+    if (_cameras[_selectedCameraIdx].lensDirection == CameraLensDirection.front) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          duration: Duration(seconds: 1),
+          content: Text('Flashlight is available on the rear camera.'),
+        ),
+      );
+      return;
+    }
+    try {
+      final next = !_isTorchOn;
+      await ctrl.setFlashMode(next ? FlashMode.torch : FlashMode.off);
+      if (mounted) setState(() => _isTorchOn = next);
+    } catch (_) {}
   }
 
   @override
@@ -102,7 +307,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> {
       setState(() {
         _comments.add(LiveComment(
           id: 'me_${DateTime.now().millisecondsSinceEpoch}',
-          senderName: appState.userName,
+          senderName: widget.isBroadcaster ? '${appState.userName} (Host)' : appState.userName,
           text: text,
         ));
       });
@@ -244,14 +449,211 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> {
     });
   }
 
+  String _formatDuration(int totalSec) {
+    final m = (totalSec ~/ 60).toString().padLeft(2, '0');
+    final s = (totalSec % 60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _durationTimer?.cancel();
     _demoAudienceTimer?.cancel();
+    _cameraController?.dispose();
     _socketService.leaveLiveRoom(widget.session.id);
     _socketService.dispose();
     _commentCtrl.dispose();
     _scrollCtrl.dispose();
     super.dispose();
+  }
+
+  Widget _buildVideoStage() {
+    // 1. ASTROLOGER BROADCASTER MODE -> Real Device Camera + Microphone
+    if (widget.isBroadcaster) {
+      if (_isInitializingMedia) {
+        return const ColoredBox(
+          color: Color(0xFF121224),
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircularProgressIndicator(color: Color(0xFFF4B400)),
+                SizedBox(height: 12),
+                Text('Starting Camera & Microphone...',
+                    style: TextStyle(color: Colors.white70)),
+              ],
+            ),
+          ),
+        );
+      }
+
+      if (_mediaError != null) {
+        return ColoredBox(
+          color: const Color(0xFF121224),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.videocam_off, size: 54, color: Colors.redAccent),
+                  const SizedBox(height: 12),
+                  Text(
+                    _mediaError!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white, fontSize: 14),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: _permissionPermanentlyDenied
+                        ? openAppSettings
+                        : _requestPermissionsAndStartCamera,
+                    icon: Icon(_permissionPermanentlyDenied
+                        ? Icons.settings
+                        : Icons.refresh),
+                    label: Text(_permissionPermanentlyDenied
+                        ? 'Open App Settings'
+                        : 'Allow Camera & Mic'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFFF4B400),
+                      foregroundColor: const Color(0xFF1A1A2E),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      }
+
+      if (_isCameraOff) {
+        return ColoredBox(
+          color: const Color(0xFF121224),
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircleAvatar(
+                  radius: 44,
+                  backgroundColor: Colors.white12,
+                  child: Text(
+                    widget.session.host.avatarInitials,
+                    style: const TextStyle(
+                        fontSize: 30, color: Colors.white, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text('Camera Paused (Audio Only)',
+                    style: TextStyle(color: Colors.white70)),
+                const SizedBox(height: 120),
+              ],
+            ),
+          ),
+        );
+      }
+
+      final ctrl = _cameraController;
+      if (ctrl != null && ctrl.value.isInitialized) {
+        final previewSize = ctrl.value.previewSize;
+        return ClipRect(
+          child: OverflowBox(
+            alignment: Alignment.center,
+            child: FittedBox(
+              fit: BoxFit.cover,
+              child: SizedBox(
+                width: previewSize?.height ?? 720,
+                height: previewSize?.width ?? 1280,
+                child: CameraPreview(ctrl),
+              ),
+            ),
+          ),
+        );
+      }
+    }
+
+    // 2. CUSTOMER VIEWER MODE -> Receives remote stream (Agora / Cloudflare HLS)
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            const Color(0xFF1A1A2E),
+            Color(widget.session.host.accentColorValue),
+            Colors.black,
+          ],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          CircleAvatar(
+            radius: 48,
+            backgroundColor: Colors.white24,
+            child: Text(
+              widget.session.host.avatarInitials,
+              style: const TextStyle(
+                fontSize: 34,
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            widget.session.host.name,
+            style: const TextStyle(
+                color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            decoration: BoxDecoration(
+              color: const Color(0x55000000),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Text(
+              'Viewer Stream Stage (${widget.session.streamProvider.toUpperCase()} Ready)',
+              style: const TextStyle(color: Colors.white70, fontSize: 12),
+            ),
+          ),
+          const SizedBox(height: 140),
+        ],
+      ),
+    );
+  }
+
+  Widget _controlCircle({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    bool highlighted = false,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        children: [
+          CircleAvatar(
+            radius: 22,
+            backgroundColor: highlighted ? Colors.redAccent : const Color(0x99000000),
+            child: IconButton(
+              icon: Icon(icon, color: Colors.white, size: 20),
+              onPressed: onTap,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 10,
+              shadows: [Shadow(color: Colors.black, blurRadius: 4)],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -261,57 +663,10 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> {
       body: SafeArea(
         child: Stack(
           children: [
-            Positioned.fill(
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      const Color(0xFF1A1A2E),
-                      Color(widget.session.host.accentColorValue),
-                      Colors.black,
-                    ],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    CircleAvatar(
-                      radius: 48,
-                      backgroundColor: Colors.white24,
-                      child: Text(
-                        widget.session.host.avatarInitials,
-                        style: const TextStyle(
-                          fontSize: 34,
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      widget.session.host.name,
-                      style: const TextStyle(
-                          color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: const Color(0x55000000),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Text(
-                        'Video Stream Stage (${widget.session.streamProvider.toUpperCase()} Ready)',
-                        style: const TextStyle(color: Colors.white70, fontSize: 12),
-                      ),
-                    ),
-                    const SizedBox(height: 140),
-                  ],
-                ),
-              ),
-            ),
+            // Full-Screen Live Camera (Broadcaster) or Remote Video Stage (Viewer)
+            Positioned.fill(child: _buildVideoStage()),
+
+            // Top Status Bar (LIVE + Timer + Viewers + Audio Indicator + Close)
             Positioned(
               top: 12,
               left: 12,
@@ -321,7 +676,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
-                      color: const Color(0x88000000),
+                      color: const Color(0x99000000),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(
@@ -333,11 +688,13 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> {
                               color: Colors.red, shape: BoxShape.circle),
                         ),
                         const SizedBox(width: 6),
-                        const Text('LIVE',
-                            style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12)),
+                        Text(
+                          'LIVE • ${_formatDuration(_liveSeconds)}',
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 11.5),
+                        ),
                         const SizedBox(width: 10),
                         const Icon(Icons.visibility, color: Colors.white70, size: 15),
                         const SizedBox(width: 4),
@@ -346,9 +703,35 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> {
                       ],
                     ),
                   ),
+                  if (widget.isBroadcaster && _permissionGranted) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: _isMicMuted
+                            ? Colors.red.withValues(alpha: 0.85)
+                            : Colors.green.withValues(alpha: 0.85),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(_isMicMuted ? Icons.mic_off : Icons.mic,
+                              color: Colors.white, size: 13),
+                          const SizedBox(width: 4),
+                          Text(
+                            _isMicMuted ? 'Muted' : 'Audio On',
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.bold),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const Spacer(),
                   CircleAvatar(
-                    backgroundColor: const Color(0x88000000),
+                    backgroundColor: const Color(0x99000000),
                     child: IconButton(
                       icon: const Icon(Icons.close, color: Colors.white),
                       onPressed: () => Navigator.pop(context),
@@ -357,11 +740,47 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> {
                 ],
               ),
             ),
+
+            // Right-Side Broadcaster Hardware Controls (Flip, Mic, Cam, Torch)
+            if (widget.isBroadcaster && _permissionGranted)
+              Positioned(
+                top: 76,
+                right: 12,
+                child: Column(
+                  children: [
+                    _controlCircle(
+                      icon: Icons.cameraswitch,
+                      label: 'Flip',
+                      onTap: _flipCamera,
+                    ),
+                    _controlCircle(
+                      icon: _isMicMuted ? Icons.mic_off : Icons.mic,
+                      label: _isMicMuted ? 'Unmute' : 'Mic',
+                      highlighted: _isMicMuted,
+                      onTap: _toggleMic,
+                    ),
+                    _controlCircle(
+                      icon: _isCameraOff ? Icons.videocam_off : Icons.videocam,
+                      label: _isCameraOff ? 'Cam Off' : 'Cam',
+                      highlighted: _isCameraOff,
+                      onTap: _toggleCamera,
+                    ),
+                    _controlCircle(
+                      icon: _isTorchOn ? Icons.flash_on : Icons.flash_off,
+                      label: 'Flash',
+                      highlighted: _isTorchOn,
+                      onTap: _toggleTorch,
+                    ),
+                  ],
+                ),
+              ),
+
+            // Virtual Gift Alert Banner
             if (_giftBannerText != null)
               Positioned(
                 top: 70,
                 left: 16,
-                right: 16,
+                right: 76,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   decoration: BoxDecoration(
@@ -376,6 +795,8 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> {
                   ),
                 ),
               ),
+
+            // Bottom Live Chat Overlay + Input
             Positioned(
               left: 0,
               right: 0,
@@ -393,7 +814,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     SizedBox(
-                      height: 210,
+                      height: 200,
                       child: ListView.builder(
                         controller: _scrollCtrl,
                         itemCount: _comments.length,
@@ -440,7 +861,9 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> {
                             style: const TextStyle(color: Colors.white),
                             onSubmitted: (_) => _sendComment(),
                             decoration: InputDecoration(
-                              hintText: 'Drop your question in live chat...',
+                              hintText: widget.isBroadcaster
+                                  ? 'Reply to viewers in live chat...'
+                                  : 'Drop your question in live chat...',
                               hintStyle: const TextStyle(color: Colors.white60),
                               filled: true,
                               fillColor: const Color(0x66FFFFFF),
@@ -453,15 +876,17 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        CircleAvatar(
-                          backgroundColor: const Color(0xFFF4B400),
-                          child: IconButton(
-                            icon: const Icon(Icons.card_giftcard,
-                                color: Color(0xFF1A1A2E)),
-                            onPressed: _openGiftPicker,
+                        if (!widget.isBroadcaster) ...[
+                          const SizedBox(width: 8),
+                          CircleAvatar(
+                            backgroundColor: const Color(0xFFF4B400),
+                            child: IconButton(
+                              icon: const Icon(Icons.card_giftcard,
+                                  color: Color(0xFF1A1A2E)),
+                              onPressed: _openGiftPicker,
+                            ),
                           ),
-                        ),
+                        ],
                         const SizedBox(width: 6),
                         CircleAvatar(
                           backgroundColor: Colors.white,

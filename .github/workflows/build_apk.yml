@@ -1,4 +1,4 @@
-name: Build AstroVani Multi-Role Android APK
+name: Build AstroVani v3 Android APK
 
 on:
   push:
@@ -25,7 +25,7 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Generate Android project & configure permissions
+      - name: Generate Android project & configure Camera/Audio permissions
         run: |
           flutter create --platforms=android --org com.client.astrovani build_workspace
           cp flutter_app/pubspec.yaml build_workspace/pubspec.yaml
@@ -35,23 +35,35 @@ jobs:
           p = "build_workspace/android/app/src/main/AndroidManifest.xml"
           with open(p, "r", encoding="utf-8") as f:
               txt = f.read()
-          perms = '    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n'
-          if "android.permission.INTERNET" not in txt:
+          perms = (
+              '    <uses-permission android:name="android.permission.INTERNET" />\n'
+              '    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n'
+              '    <uses-permission android:name="android.permission.CAMERA" />\n'
+              '    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n'
+              '    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n'
+              '    <uses-feature android:name="android.hardware.camera" android:required="false" />\n'
+              '    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />\n'
+              '    <uses-feature android:name="android.hardware.microphone" android:required="false" />\n'
+          )
+          if "android.permission.CAMERA" not in txt:
               txt = txt.replace("<application", perms + "    <application", 1)
           txt = txt.replace('android:label="build_workspace"', 'android:label="AstroVani"')
           with open(p, "w", encoding="utf-8") as f:
               f.write(txt)
           EOF
 
-      - name: Analyze, install packages & build Release APK
+      - name: Install Flutter packages
+        working-directory: build_workspace
+        run: flutter pub get
+
+      - name: Build Release APK
         working-directory: build_workspace
         run: |
-          flutter pub get
           flutter build apk --release
-          cp build/app/outputs/flutter-apk/app-release.apk ../AstroVani-MultiRole-v2.apk
+          cp build/app/outputs/flutter-apk/app-release.apk ../AstroVani-MultiRole-v3.apk
 
       - name: Upload direct APK download
         uses: actions/upload-artifact@v7
         with:
-          path: AstroVani-MultiRole-v2.apk
+          path: AstroVani-MultiRole-v3.apk
           archive: false

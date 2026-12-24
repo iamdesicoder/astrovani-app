@@ -83,7 +83,9 @@ create table if not exists public.astrologer_kyc_applications (
   govt_id_doc_path text not null,
   pan_card_doc_path text not null,
   certificate_doc_path text not null,
-  selfie_doc_path text not null,
+  profile_photo_path text not null, -- Uploaded public profile picture
+  live_photo_path text not null,    -- Live camera-captured KYC selfie
+  live_photo_captured_at timestamptz not null default now(),
 
   -- Admin Review State
   verification_status text not null default 'pending' check (verification_status in ('pending', 'approved', 'rejected')),

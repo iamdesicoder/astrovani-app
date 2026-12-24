@@ -1,7 +1,7 @@
 class AppConfig {
   static const String appName = 'AstroVani';
 
-  /// Keep true for zero-config APK demos (all 3 roles + KYC work end-to-end on one device).
+  /// Keep true for zero-config APK demos (all 3 roles + real camera/mic + KYC work on one device).
   /// Flip to false once you add your Supabase, Render & Razorpay keys below.
   static const bool demoMode = true;
 
@@ -10,7 +10,9 @@ class AppConfig {
   static const String backendBaseUrl = 'https://your-astrovani-api.onrender.com';
   static const String razorpayKeyId = 'rzp_test_REPLACE_WITH_YOUR_KEY';
 
-  /// Default Admin credentials for Demo Mode
+  /// Optional: Add Agora App ID (10,000 free mins/mo) when enabling cross-device video delivery
+  static const String agoraAppId = '';
+
   static const String demoAdminEmail = 'admin@astrovani.in';
   static const String demoAdminPassword = 'admin123';
 

@@ -105,10 +105,32 @@ class AstrologerPendingScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Uploaded Documents (${app.documents.length})',
+                      'Submitted Photos & Documents (${app.documents.length + 2})',
                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                     ),
                     const Divider(),
+                    if (app.profilePhoto != null)
+                      ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.account_circle_outlined, color: Colors.blue),
+                        title: Text(app.profilePhoto!.docType,
+                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                        subtitle: Text(
+                            '${app.profilePhoto!.fileName} • ${app.profilePhoto!.readableSize}',
+                            style: const TextStyle(fontSize: 11)),
+                      ),
+                    if (app.livePhoto != null)
+                      ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.camera_front, color: Colors.green),
+                        title: Text(app.livePhoto!.docType,
+                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                        subtitle: Text(
+                            'Captured ${DateFormat('hh:mm:ss a').format(app.livePhoto!.uploadedAt)} • ${app.livePhoto!.readableSize}',
+                            style: const TextStyle(fontSize: 11)),
+                      ),
                     ...app.documents.map(
                       (d) => ListTile(
                         dense: true,

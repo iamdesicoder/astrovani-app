@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/models.dart';
@@ -176,6 +178,30 @@ class _AdminShellState extends State<AdminShell> {
             _infoLine('Requested Rate', '₹${app.requestedRatePerMin.toStringAsFixed(0)} / min'),
             const SizedBox(height: 10),
 
+            // Side-by-Side Comparison: Uploaded Profile Picture vs Live Captured Photo
+            Row(
+              children: [
+                Expanded(
+                  child: _adminPhotoBox(
+                    title: 'Profile Pic (Uploaded)',
+                    doc: app.profilePhoto,
+                    badgeText: 'UPLOAD',
+                    badgeColor: Colors.blueGrey,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _adminPhotoBox(
+                    title: 'Live KYC Photo',
+                    doc: app.livePhoto,
+                    badgeText: 'LIVE CAPTURED',
+                    badgeColor: Colors.green,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+
             // Submitted Verification Documents
             Container(
               padding: const EdgeInsets.all(10),
@@ -187,7 +213,7 @@ class _AdminShellState extends State<AdminShell> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Submitted Documents (${app.documents.length})',
+                    'Submitted KYC Documents (${app.documents.length})',
                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
                   ),
                   const SizedBox(height: 6),
@@ -468,6 +494,88 @@ class _AdminShellState extends State<AdminShell> {
           ),
         ),
       ],
+    );
+  }
+
+
+  Widget _adminPhotoBox({
+    required String title,
+    required UploadedDocument? doc,
+    required String badgeText,
+    required Color badgeColor,
+  }) {
+    final path = doc?.localPath;
+    final hasFile = !kIsWeb && path != null && File(path).existsSync();
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.grey.shade300),
+      ),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: Text(
+                  title,
+                  style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                decoration: BoxDecoration(
+                  color: badgeColor,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  badgeText,
+                  style: const TextStyle(
+                      color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: hasFile
+                ? Image.file(
+                    File(path),
+                    height: 82,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                  )
+                : Container(
+                    height: 82,
+                    width: double.infinity,
+                    color: Colors.grey.shade200,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          doc?.isLiveCaptured == true
+                              ? Icons.camera_front
+                              : Icons.account_circle,
+                          color: Colors.grey.shade600,
+                          size: 28,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          doc?.fileName ?? 'Missing',
+                          style: const TextStyle(fontSize: 9.5),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+          ),
+        ],
+      ),
     );
   }
 

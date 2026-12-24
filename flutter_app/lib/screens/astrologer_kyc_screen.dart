@@ -1,5 +1,10 @@
+import 'dart:io';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
+import 'package:permission_handler/permission_handler.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 
@@ -19,6 +24,7 @@ class AstrologerKycScreen extends StatefulWidget {
 
 class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
   int _currentStep = 0;
+  final ImagePicker _imagePicker = ImagePicker();
 
   // Step 1: Profile
   late final TextEditingController _nameCtrl;
@@ -46,12 +52,15 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
   final _ifscCtrl = TextEditingController();
   final _upiCtrl = TextEditingController();
 
-  // Step 3: Mandatory Documents
+  // Step 3A: Separate Profile Picture (Upload) & Live Photo (Camera Capture)
+  UploadedDocument? _profilePhoto;
+  UploadedDocument? _livePhoto;
+
+  // Step 3B: Identity & Qualification Documents
   static const List<String> _requiredDocs = [
     'Government ID (Aadhaar / Passport)',
     'PAN Card Copy',
     'Astrology Certificate / Degree',
-    'Live Selfie / Profile Photo',
   ];
   final Map<String, UploadedDocument> _uploadedDocs = {};
   bool _consentChecked = false;
@@ -80,6 +89,78 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
     super.dispose();
   }
 
+  /// Upload Profile Picture from Phone Gallery (Public Display Photo)
+  Future<void> _uploadProfilePicture() async {
+    try {
+      final XFile? picked = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1080,
+        imageQuality: 85,
+      );
+      if (picked == null) return;
+      final size = await picked.length();
+      if (!mounted) return;
+      setState(() {
+        _profilePhoto = UploadedDocument(
+          docType: 'Profile Picture (Uploaded)',
+          fileName: picked.name,
+          sizeBytes: size,
+          localPath: picked.path,
+          uploadedAt: DateTime.now(),
+          isLiveCaptured: false,
+        );
+      });
+    } catch (e) {
+      if (!mounted) return;
+      _showSnack('Could not pick profile image: $e');
+    }
+  }
+
+  /// Capture Live KYC Photo directly from Front Camera (Gallery disabled)
+  Future<void> _captureLiveKycPhoto() async {
+    try {
+      if (!kIsWeb) {
+        final camStatus = await Permission.camera.request();
+        if (camStatus.isPermanentlyDenied) {
+          if (!mounted) return;
+          _showPermissionSettingsDialog(
+            'Camera Permission Required',
+            'Please allow Camera access in App Settings to capture your live KYC verification photo.',
+          );
+          return;
+        }
+        if (!camStatus.isGranted) {
+          if (!mounted) return;
+          _showSnack('Camera permission is required to capture your live photo.');
+          return;
+        }
+      }
+
+      final XFile? captured = await _imagePicker.pickImage(
+        source: ImageSource.camera,
+        preferredCameraDevice: CameraDevice.front,
+        maxWidth: 1080,
+        imageQuality: 85,
+      );
+      if (captured == null) return;
+      final size = await captured.length();
+      if (!mounted) return;
+      setState(() {
+        _livePhoto = UploadedDocument(
+          docType: 'Live Verification Photo (Captured)',
+          fileName: 'live_kyc_${DateTime.now().millisecondsSinceEpoch}.jpg',
+          sizeBytes: size,
+          localPath: captured.path,
+          uploadedAt: DateTime.now(),
+          isLiveCaptured: true,
+        );
+      });
+    } catch (e) {
+      if (!mounted) return;
+      _showSnack('Could not open camera: $e');
+    }
+  }
+
   Future<void> _pickRealDocument(String docType) async {
     try {
       final PlatformFile? file = await FilePicker.pickFile(
@@ -87,7 +168,7 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
         allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
       );
       if (file == null) return;
-      final size = await file.length();
+      final int size = file.lengthSync() ?? (await file.length()) ?? 0;
       if (!mounted) return;
       setState(() {
         _uploadedDocs[docType] = UploadedDocument(
@@ -104,23 +185,33 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
     }
   }
 
-  void _attachDemoDocument(String docType) {
-    final safeName = docType.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_');
+  void _attachDemoDocsOnly() {
     setState(() {
-      _uploadedDocs[docType] = UploadedDocument(
-        docType: docType,
-        fileName: 'sample_${safeName}.pdf',
-        sizeBytes: 248320,
+      for (final d in _requiredDocs) {
+        final safeName = d.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_');
+        _uploadedDocs[d] = UploadedDocument(
+          docType: d,
+          fileName: 'sample_$safeName.pdf',
+          sizeBytes: 248320,
+          uploadedAt: DateTime.now(),
+        );
+      }
+      _profilePhoto ??= UploadedDocument(
+        docType: 'Profile Picture (Uploaded)',
+        fileName: 'sample_profile_photo.jpg',
+        sizeBytes: 192400,
         uploadedAt: DateTime.now(),
+        isLiveCaptured: false,
       );
+      _livePhoto ??= UploadedDocument(
+        docType: 'Live Verification Photo (Captured)',
+        fileName: 'sample_live_capture.jpg',
+        sizeBytes: 274100,
+        uploadedAt: DateTime.now(),
+        isLiveCaptured: true,
+      );
+      _consentChecked = true;
     });
-  }
-
-  void _attachAllDemoDocs() {
-    for (final d in _requiredDocs) {
-      _attachDemoDocument(d);
-    }
-    setState(() => _consentChecked = true);
   }
 
   void _fillDemoProfileAndKyc() {
@@ -139,6 +230,26 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
       _upiCtrl.text = 'kunal.mishra@okhdfcbank';
     });
     _showSnack('Sample Astrologer KYC details filled for quick testing.');
+  }
+
+  void _showPermissionSettingsDialog(String title, String message) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              openAppSettings();
+            },
+            child: const Text('Open Settings'),
+          ),
+        ],
+      ),
+    );
   }
 
   bool _validateStep(int step) {
@@ -179,6 +290,14 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
     }
 
     if (step == 2) {
+      if (_profilePhoto == null) {
+        _showSnack('Please upload your Profile Picture from Gallery.');
+        return false;
+      }
+      if (_livePhoto == null) {
+        _showSnack('Please capture your Live Verification Photo using the Camera.');
+        return false;
+      }
       for (final req in _requiredDocs) {
         if (!_uploadedDocs.containsKey(req)) {
           _showSnack('Please upload: $req');
@@ -215,6 +334,8 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
       bankAccountNumber: _bankAccountCtrl.text.trim(),
       ifscCode: _ifscCtrl.text.trim().toUpperCase(),
       upiId: _upiCtrl.text.trim(),
+      profilePhoto: _profilePhoto,
+      livePhoto: _livePhoto,
       documents: _uploadedDocs.values.toList(),
       status: KycStatus.pending,
       submittedAt: DateTime.now(),
@@ -226,6 +347,38 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
 
   void _showSnack(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  Widget _buildPhotoPreview(UploadedDocument? doc, {required bool isCircle, required IconData fallbackIcon}) {
+    final path = doc?.localPath;
+    if (!kIsWeb && path != null && File(path).existsSync()) {
+      final img = Image.file(
+        File(path),
+        width: 58,
+        height: 58,
+        fit: BoxFit.cover,
+      );
+      return isCircle
+          ? ClipOval(child: img)
+          : ClipRRect(borderRadius: BorderRadius.circular(10), child: img);
+    }
+    return Container(
+      width: 58,
+      height: 58,
+      decoration: BoxDecoration(
+        color: doc != null ? Colors.green.shade50 : Colors.grey.shade100,
+        shape: isCircle ? BoxShape.circle : BoxShape.rectangle,
+        borderRadius: isCircle ? null : BorderRadius.circular(10),
+        border: Border.all(
+          color: doc != null ? Colors.green : Colors.grey.shade300,
+        ),
+      ),
+      child: Icon(
+        doc != null ? Icons.check_circle : fallbackIcon,
+        color: doc != null ? Colors.green : const Color(0xFF1A1A2E),
+        size: 28,
+      ),
+    );
   }
 
   @override
@@ -372,10 +525,9 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
                   spacing: 6,
                   runSpacing: 4,
                   children: _allSpecialties.map((s) {
-                    final selected = _selectedSpecialties.contains(s);
                     return FilterChip(
                       label: Text(s, style: const TextStyle(fontSize: 12)),
-                      selected: selected,
+                      selected: _selectedSpecialties.contains(s),
                       selectedColor: const Color(0xFFF4B400),
                       onSelected: (v) {
                         setState(() {
@@ -396,10 +548,9 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
                   spacing: 6,
                   runSpacing: 4,
                   children: _allLanguages.map((l) {
-                    final selected = _selectedLanguages.contains(l);
                     return FilterChip(
                       label: Text(l, style: const TextStyle(fontSize: 12)),
-                      selected: selected,
+                      selected: _selectedLanguages.contains(l),
                       selectedColor: const Color(0xFFF4B400),
                       onSelected: (v) {
                         setState(() {
@@ -500,7 +651,7 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
             ),
           ),
 
-          // STEP 3: DOCUMENT UPLOADS
+          // STEP 3: SEPARATE PROFILE PICTURE (UPLOAD) + LIVE PHOTO (CAPTURE) + DOCS
           Step(
             title: const Text('Docs', style: TextStyle(fontSize: 12)),
             isActive: _currentStep >= 2,
@@ -511,21 +662,166 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text(
-                      'Upload Verification Docs',
+                      '1. Photos (Required)',
                       style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                     ),
                     TextButton.icon(
-                      onPressed: _attachAllDemoDocs,
+                      onPressed: _attachDemoDocsOnly,
                       icon: const Icon(Icons.bolt, size: 16),
-                      label: const Text('Attach Demo Docs', style: TextStyle(fontSize: 12)),
+                      label: const Text('Demo Fill All', style: TextStyle(fontSize: 12)),
                     ),
                   ],
                 ),
+
+                // A. PROFILE PICTURE — UPLOAD FROM GALLERY
+                Card(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(
+                      color: _profilePhoto != null ? Colors.green : Colors.grey.shade300,
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        _buildPhotoPreview(
+                          _profilePhoto,
+                          isCircle: true,
+                          fallbackIcon: Icons.account_circle_outlined,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Profile Picture (Upload) *',
+                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                _profilePhoto != null
+                                    ? '${_profilePhoto!.fileName} (${_profilePhoto!.readableSize})'
+                                    : 'Upload a clear display photo from Gallery (shown to users).',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: _profilePhoto != null
+                                      ? Colors.green.shade700
+                                      : Colors.grey.shade600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        OutlinedButton.icon(
+                          onPressed: _uploadProfilePicture,
+                          icon: const Icon(Icons.photo_library_outlined, size: 16),
+                          label: Text(_profilePhoto != null ? 'Change' : 'Upload'),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // B. LIVE VERIFICATION PHOTO — CAMERA CAPTURE ONLY
+                Card(
+                  margin: const EdgeInsets.only(bottom: 16),
+                  color: const Color(0xFFFFFDF5),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(
+                      color: _livePhoto != null ? Colors.green : const Color(0xFFF4B400),
+                      width: 1.4,
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        _buildPhotoPreview(
+                          _livePhoto,
+                          isCircle: false,
+                          fallbackIcon: Icons.camera_front_outlined,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Expanded(
+                                    child: Text(
+                                      'Live KYC Photo (Capture) *',
+                                      style: TextStyle(
+                                          fontWeight: FontWeight.bold, fontSize: 13.5),
+                                    ),
+                                  ),
+                                  if (_livePhoto != null)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: Colors.green,
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: const Text(
+                                        'LIVE',
+                                        style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.bold),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                _livePhoto != null
+                                    ? 'Captured live at ${DateFormat('hh:mm:ss a').format(_livePhoto!.uploadedAt)} (${_livePhoto!.readableSize})'
+                                    : 'Must be captured live using your front camera (gallery upload disabled).',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: _livePhoto != null
+                                      ? Colors.green.shade800
+                                      : Colors.grey.shade700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        FilledButton.icon(
+                          onPressed: _captureLiveKycPhoto,
+                          icon: const Icon(Icons.camera_alt, size: 16),
+                          label: Text(_livePhoto != null ? 'Retake' : 'Capture'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF1A1A2E),
+                            foregroundColor: const Color(0xFFF4B400),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const Text(
+                  '2. Identity & Qualification Documents',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                ),
+                const SizedBox(height: 4),
                 Text(
-                  'Accepted formats: PDF, JPG, PNG. Tap Upload to pick directly from your phone.',
+                  'Accepted formats: PDF, JPG, PNG.',
                   style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 ..._requiredDocs.map((docType) {
                   final uploaded = _uploadedDocs[docType];
                   return Card(
@@ -590,7 +886,7 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
                   title: const Text(
-                    'I confirm all submitted ID, PAN, bank details & astrology certificates are authentic for Admin KYC verification.',
+                    'I confirm my Profile Picture, Live Captured Photo, ID, PAN & certificates are authentic for Admin KYC verification.',
                     style: TextStyle(fontSize: 12),
                   ),
                 ),

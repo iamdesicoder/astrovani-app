@@ -200,6 +200,7 @@ class AppState extends ChangeNotifier {
       isVerified: true,
       isSuspended: false,
       avatarInitials: initials.isEmpty ? 'AS' : initials,
+      profileImagePath: updated.profilePhoto?.localPath,
       accentColorValue: 0xFF2E7D32,
       walletEarnings: 0,
     );

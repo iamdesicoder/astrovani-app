@@ -5,11 +5,12 @@ enum AstrologerStatus { online, busy, offline }
 enum KycStatus { pending, approved, rejected }
 
 class UploadedDocument {
-  final String docType; // 'Government ID', 'PAN Card', 'Astrology Certificate', 'Profile Selfie'
+  final String docType;
   final String fileName;
   final int sizeBytes;
   final String? localPath;
   final DateTime uploadedAt;
+  final bool isLiveCaptured;
 
   const UploadedDocument({
     required this.docType,
@@ -17,6 +18,7 @@ class UploadedDocument {
     required this.sizeBytes,
     this.localPath,
     required this.uploadedAt,
+    this.isLiveCaptured = false,
   });
 
   String get readableSize {
@@ -40,14 +42,20 @@ class AstrologerKycApplication {
   final double requestedRatePerMin;
 
   // KYC & Payout Details
-  final String aadhaarNumber; // Stored masked in UI (XXXX-XXXX-1234)
+  final String aadhaarNumber;
   final String panNumber;
   final String bankHolderName;
   final String bankAccountNumber;
   final String ifscCode;
   final String upiId;
 
+  // Separated Photos: Uploaded Profile Picture vs Live Captured Photo
+  final UploadedDocument? profilePhoto;
+  final UploadedDocument? livePhoto;
+
+  // Identity & Qualification Documents
   final List<UploadedDocument> documents;
+
   final KycStatus status;
   final String adminRemarks;
   final double approvedRatePerMin;
@@ -71,6 +79,8 @@ class AstrologerKycApplication {
     required this.bankAccountNumber,
     required this.ifscCode,
     required this.upiId,
+    this.profilePhoto,
+    this.livePhoto,
     required this.documents,
     required this.status,
     this.adminRemarks = '',
@@ -92,6 +102,8 @@ class AstrologerKycApplication {
     double? approvedRatePerMin,
     double? commissionPercent,
     DateTime? reviewedAt,
+    UploadedDocument? profilePhoto,
+    UploadedDocument? livePhoto,
     List<UploadedDocument>? documents,
   }) {
     return AstrologerKycApplication(
@@ -110,6 +122,8 @@ class AstrologerKycApplication {
       bankAccountNumber: bankAccountNumber,
       ifscCode: ifscCode,
       upiId: upiId,
+      profilePhoto: profilePhoto ?? this.profilePhoto,
+      livePhoto: livePhoto ?? this.livePhoto,
       documents: documents ?? this.documents,
       status: status ?? this.status,
       adminRemarks: adminRemarks ?? this.adminRemarks,
@@ -147,7 +161,7 @@ class AstrologerPayoutRequest {
   final String astrologerEmail;
   final String upiOrBank;
   final double amountInr;
-  final String status; // 'Pending', 'Paid'
+  final String status;
   final DateTime requestedAt;
 
   const AstrologerPayoutRequest({
@@ -189,6 +203,7 @@ class Astrologer {
   final bool isVerified;
   final bool isSuspended;
   final String avatarInitials;
+  final String? profileImagePath;
   final int accentColorValue;
   final double walletEarnings;
 
@@ -208,6 +223,7 @@ class Astrologer {
     this.isVerified = true,
     this.isSuspended = false,
     required this.avatarInitials,
+    this.profileImagePath,
     required this.accentColorValue,
     this.walletEarnings = 0.0,
   });
@@ -219,6 +235,7 @@ class Astrologer {
     bool? isSuspended,
     double? walletEarnings,
     int? totalOrders,
+    String? profileImagePath,
   }) {
     return Astrologer(
       id: id,
@@ -236,6 +253,7 @@ class Astrologer {
       isVerified: isVerified,
       isSuspended: isSuspended ?? this.isSuspended,
       avatarInitials: avatarInitials,
+      profileImagePath: profileImagePath ?? this.profileImagePath,
       accentColorValue: accentColorValue,
       walletEarnings: walletEarnings ?? this.walletEarnings,
     );

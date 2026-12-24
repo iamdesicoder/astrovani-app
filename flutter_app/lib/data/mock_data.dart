@@ -89,9 +89,23 @@ class MockData {
       bankAccountNumber: '384920194821',
       ifscCode: 'SBIN0001420',
       upiId: 'shivam.trivedi@okicici',
+      profilePhoto: UploadedDocument(
+        docType: 'Profile Picture (Uploaded)',
+        fileName: 'shivam_profile_headshot.jpg',
+        sizeBytes: 214500,
+        uploadedAt: DateTime.now().subtract(const Duration(hours: 5)),
+        isLiveCaptured: false,
+      ),
+      livePhoto: UploadedDocument(
+        docType: 'Live Verification Photo (Captured)',
+        fileName: 'live_selfie_capture.jpg',
+        sizeBytes: 318200,
+        uploadedAt: DateTime.now().subtract(const Duration(hours: 5)),
+        isLiveCaptured: true,
+      ),
       documents: [
         UploadedDocument(
-          docType: 'Government ID (Aadhaar)',
+          docType: 'Government ID (Aadhaar / Passport)',
           fileName: 'shivam_aadhaar_masked.pdf',
           sizeBytes: 342100,
           uploadedAt: DateTime.now().subtract(const Duration(hours: 5)),
@@ -106,12 +120,6 @@ class MockData {
           docType: 'Astrology Certificate / Degree',
           fileName: 'bhu_jyotish_acharya_degree.pdf',
           sizeBytes: 612500,
-          uploadedAt: DateTime.now().subtract(const Duration(hours: 5)),
-        ),
-        UploadedDocument(
-          docType: 'Live Selfie / Profile Photo',
-          fileName: 'shivam_selfie.jpg',
-          sizeBytes: 245000,
           uploadedAt: DateTime.now().subtract(const Duration(hours: 5)),
         ),
       ],
