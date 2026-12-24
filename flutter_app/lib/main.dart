@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'config/app_config.dart';
+import 'models/models.dart';
+import 'screens/admin_shell.dart';
+import 'screens/astrologer_shell.dart';
 import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
 import 'state/app_state.dart';
@@ -11,7 +14,7 @@ Future<void> main() async {
   if (!AppConfig.demoMode) {
     await Supabase.initialize(
       url: AppConfig.supabaseUrl,
-      publishableKey: AppConfig.supabaseAnonKey,
+      publishableKey: AppConfig.supabasePublishableKey,
     );
   }
 
@@ -57,7 +60,12 @@ class _AstroVaniAppState extends State<AstroVaniApp> {
         home: Builder(
           builder: (ctx) {
             final state = AppStateScope.of(ctx);
-            return state.isLoggedIn ? const HomeShell() : const LoginScreen();
+            if (!state.isLoggedIn) return const LoginScreen();
+            return switch (state.currentRole) {
+              UserRole.customer => const HomeShell(),
+              UserRole.astrologer => const AstrologerShell(),
+              UserRole.admin => const AdminShell(),
+            };
           },
         ),
       ),

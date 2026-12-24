@@ -1,7 +1,7 @@
 {
-  "name": "astrovani-backend",
-  "version": "1.0.0",
-  "description": "Free-tier Node.js + Socket.IO metered chat, live room & Razorpay backend",
+  "name": "astrovani-backend-v2",
+  "version": "2.0.0",
+  "description": "Multi-role Node.js + Socket.IO backend (User + Astrologer KYC + Admin)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

@@ -64,11 +64,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> {
         final (name, msg) = _sampleDemoComments[_demoIdx % _sampleDemoComments.length];
         _demoIdx++;
         setState(() {
-          _comments.add(LiveComment(
-            id: 'demo_$_demoIdx',
-            senderName: name,
-            text: msg,
-          ));
+          _comments.add(LiveComment(id: 'demo_$_demoIdx', senderName: name, text: msg));
         });
         _scrollToBottom();
       });
@@ -92,9 +88,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> {
       });
       _socketService.onLiveGift((data) {
         if (!mounted) return;
-        final banner =
-            '${data['senderName']} sent ${data['giftEmoji']} ${data['giftName']}!';
-        _showGiftBanner(banner);
+        _showGiftBanner('${data['senderName']} sent ${data['giftEmoji']} ${data['giftName']}!');
       });
     }
   }
@@ -135,14 +129,10 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Send a Virtual Gift',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-                ),
-                Text(
-                  'Wallet: ₹${appState.walletBalance.toStringAsFixed(0)}',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
+                const Text('Send a Virtual Gift',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                Text('Wallet: ₹${appState.walletBalance.toStringAsFixed(0)}',
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
               ],
             ),
             const SizedBox(height: 14),
@@ -172,8 +162,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> {
                             style: const TextStyle(
                                 fontSize: 12, fontWeight: FontWeight.w600)),
                         Text('₹${gift.priceInr.toStringAsFixed(0)}',
-                            style: const TextStyle(
-                                fontSize: 11, color: Colors.black54)),
+                            style: const TextStyle(fontSize: 11, color: Colors.black54)),
                       ],
                     ),
                   ),
@@ -210,7 +199,8 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> {
       return;
     }
 
-    final banner = '${appState.userName} sent ${gift.emoji} ${gift.name} (₹${gift.priceInr.toStringAsFixed(0)})!';
+    final banner =
+        '${appState.userName} sent ${gift.emoji} ${gift.name} (₹${gift.priceInr.toStringAsFixed(0)})!';
     if (AppConfig.demoMode) {
       _showGiftBanner(banner);
     } else {
@@ -271,7 +261,6 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> {
       body: SafeArea(
         child: Stack(
           children: [
-            // Video Stage Placeholder (Swap with AgoraVideoView / Cloudflare HLS / YouTube Player)
             Positioned.fill(
               child: Container(
                 decoration: BoxDecoration(
@@ -304,10 +293,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> {
                     Text(
                       widget.session.host.name,
                       style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
+                          color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 6),
                     Container(
@@ -317,7 +303,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> {
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Text(
-                        'Video Stream Container (${widget.session.streamProvider.toUpperCase()} Ready)',
+                        'Video Stream Stage (${widget.session.streamProvider.toUpperCase()} Ready)',
                         style: const TextStyle(color: Colors.white70, fontSize: 12),
                       ),
                     ),
@@ -326,8 +312,6 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> {
                 ),
               ),
             ),
-
-            // Top Bar (Host Info, Viewer Count, Close)
             Positioned(
               top: 12,
               left: 12,
@@ -346,25 +330,19 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> {
                           width: 8,
                           height: 8,
                           decoration: const BoxDecoration(
-                            color: Colors.red,
-                            shape: BoxShape.circle,
-                          ),
+                              color: Colors.red, shape: BoxShape.circle),
                         ),
                         const SizedBox(width: 6),
-                        const Text(
-                          'LIVE',
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12),
-                        ),
+                        const Text('LIVE',
+                            style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12)),
                         const SizedBox(width: 10),
                         const Icon(Icons.visibility, color: Colors.white70, size: 15),
                         const SizedBox(width: 4),
-                        Text(
-                          '$_viewerCount',
-                          style: const TextStyle(color: Colors.white, fontSize: 12),
-                        ),
+                        Text('$_viewerCount',
+                            style: const TextStyle(color: Colors.white, fontSize: 12)),
                       ],
                     ),
                   ),
@@ -379,8 +357,6 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> {
                 ],
               ),
             ),
-
-            // Animated Virtual Gift Toast
             if (_giftBannerText != null)
               Positioned(
                 top: 70,
@@ -396,14 +372,10 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> {
                     _giftBannerText!,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      color: Color(0xFF1A1A2E),
-                      fontWeight: FontWeight.bold,
-                    ),
+                        color: Color(0xFF1A1A2E), fontWeight: FontWeight.bold),
                   ),
                 ),
               ),
-
-            // Bottom Real-Time Scrolling Live Chat + Input + Gift Button
             Positioned(
               left: 0,
               right: 0,
@@ -445,8 +417,11 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> {
                                       ? c.text
                                       : '${c.senderName}: ${c.text}',
                                   style: TextStyle(
-                                    color: c.isGift ? const Color(0xFF1A1A2E) : Colors.white,
-                                    fontWeight: c.isGift ? FontWeight.bold : FontWeight.normal,
+                                    color: c.isGift
+                                        ? const Color(0xFF1A1A2E)
+                                        : Colors.white,
+                                    fontWeight:
+                                        c.isGift ? FontWeight.bold : FontWeight.normal,
                                     fontSize: 13,
                                   ),
                                 ),

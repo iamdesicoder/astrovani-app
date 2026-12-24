@@ -1,8 +1,6 @@
 import 'package:socket_io_client/socket_io_client.dart' as io;
 import '../config/app_config.dart';
 
-/// Manages Socket.IO WebSocket connections to the Node.js backend
-/// for both 1-on-1 Metered Chat and One-to-Many Live Room Chat.
 class SocketService {
   io.Socket? _socket;
 
@@ -45,10 +43,11 @@ class SocketService {
     required String sessionId,
     required String senderName,
     required String text,
+    String senderRole = 'user',
   }) {
     _socket?.emit('send_chat_message', {
       'sessionId': sessionId,
-      'senderRole': 'user',
+      'senderRole': senderRole,
       'senderName': senderName,
       'text': text,
     });
@@ -76,7 +75,6 @@ class SocketService {
     });
   }
 
-  // --- Live Room Events ---
   void joinLiveRoom(String roomId, String viewerName) {
     _socket?.emit('join_live_room', {'roomId': roomId, 'viewerName': viewerName});
   }

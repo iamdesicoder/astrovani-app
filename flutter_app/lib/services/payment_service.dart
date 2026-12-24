@@ -2,8 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 import '../config/app_config.dart';
 
-/// Wraps razorpay_flutter for Android/iOS and supports instant Demo Mode
-/// so client walkthroughs work without needing live Razorpay credentials.
 class PaymentService {
   Razorpay? _razorpay;
   void Function(String paymentId)? _onSuccess;
@@ -33,23 +31,17 @@ class PaymentService {
     required String userEmail,
   }) {
     if (AppConfig.demoMode || kIsWeb) {
-      // Demo mode or Web fallback
       _onSuccess?.call('demo_pay_${DateTime.now().millisecondsSinceEpoch}');
       return;
     }
-
     final options = {
       'key': AppConfig.razorpayKeyId,
-      'amount': (amountInr * 100).round(), // Razorpay takes paise
+      'amount': (amountInr * 100).round(),
       'name': AppConfig.appName,
       'description': 'Wallet Recharge ₹${amountInr.toStringAsFixed(0)}',
-      'prefill': {
-        'name': userName,
-        'email': userEmail,
-      },
+      'prefill': {'name': userName, 'email': userEmail},
       'theme': {'color': '#F4B400'},
     };
-
     try {
       _razorpay?.open(options);
     } catch (e) {

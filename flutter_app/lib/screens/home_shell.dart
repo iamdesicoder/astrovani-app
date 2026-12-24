@@ -33,28 +33,11 @@ class _HomeShellState extends State<HomeShell> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Row(
+        title: const Row(
           children: [
-            const Icon(Icons.auto_awesome, color: Color(0xFFF4B400), size: 22),
-            const SizedBox(width: 8),
-            const Text(
-              AppConfig.appName,
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            if (AppConfig.demoMode) ...[
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: const Color(0x33F4B400),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: const Text(
-                  'MVP',
-                  style: TextStyle(fontSize: 10, color: Color(0xFFF4B400)),
-                ),
-              ),
-            ],
+            Icon(Icons.auto_awesome, color: Color(0xFFF4B400), size: 22),
+            SizedBox(width: 8),
+            Text(AppConfig.appName, style: TextStyle(fontWeight: FontWeight.bold)),
           ],
         ),
         actions: [
@@ -62,7 +45,7 @@ class _HomeShellState extends State<HomeShell> {
             onTap: () => _switchTab(3),
             borderRadius: BorderRadius.circular(20),
             child: Container(
-              margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+              margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               decoration: BoxDecoration(
                 color: const Color(0xFFF4B400),
@@ -84,6 +67,11 @@ class _HomeShellState extends State<HomeShell> {
                 ],
               ),
             ),
+          ),
+          IconButton(
+            onPressed: appState.logout,
+            icon: const Icon(Icons.logout, size: 20),
+            tooltip: 'Switch Role / Logout',
           ),
         ],
       ),

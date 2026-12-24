@@ -24,7 +24,7 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
         SnackBar(
           content: Text(
             astro.status == AstrologerStatus.busy
-                ? '${astro.name} is currently in another session. Try an Online astrologer.'
+                ? '${astro.name} is currently in another session.'
                 : '${astro.name} is currently Offline.',
           ),
         ),
@@ -42,10 +42,7 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
             'Minimum ₹${astro.ratePerMin.toStringAsFixed(0)} required to start a chat with ${astro.name}.',
           ),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
-            ),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
             FilledButton(
               onPressed: () {
                 Navigator.pop(ctx);
@@ -62,10 +59,7 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => ChatScreen(
-          astrologer: astro,
-          isFreeTrial: useFreeTrial,
-        ),
+        builder: (_) => ChatScreen(astrologer: astro, isFreeTrial: useFreeTrial),
       ),
     );
   }
@@ -73,7 +67,7 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
   @override
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
-    final filtered = appState.astrologers.where((a) {
+    final filtered = appState.activeMarketplaceAstrologers.where((a) {
       final matchesCat =
           _selectedCategory == 'All' || a.specialties.contains(_selectedCategory);
       final q = _searchQuery.toLowerCase();
@@ -86,7 +80,6 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
 
     return Column(
       children: [
-        // First Free Chat Promotional Banner
         if (appState.freeChatAvailable)
           Container(
             width: double.infinity,
@@ -98,14 +91,14 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
               ),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Row(
+            child: const Row(
               children: [
-                const Icon(Icons.card_giftcard, color: Color(0xFFF4B400), size: 32),
-                const SizedBox(width: 12),
+                Icon(Icons.card_giftcard, color: Color(0xFFF4B400), size: 32),
+                SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
+                    children: [
                       Text(
                         'First Chat FREE (3 Mins)!',
                         style: TextStyle(
@@ -116,7 +109,7 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
                       ),
                       SizedBox(height: 2),
                       Text(
-                        'Tap any Online astrologer below to claim your free consultation.',
+                        'Tap any Online KYC-verified astrologer below to begin.',
                         style: TextStyle(color: Colors.white70, fontSize: 12),
                       ),
                     ],
@@ -125,8 +118,6 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
               ],
             ),
           ),
-
-        // Search Field
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
           child: TextField(
@@ -144,8 +135,6 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
             ),
           ),
         ),
-
-        // Specialty Filter Chips
         SizedBox(
           height: 44,
           child: ListView.separated(
@@ -155,10 +144,9 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
             separatorBuilder: (_, __) => const SizedBox(width: 8),
             itemBuilder: (_, idx) {
               final cat = _categories[idx];
-              final selected = cat == _selectedCategory;
               return ChoiceChip(
                 label: Text(cat),
-                selected: selected,
+                selected: cat == _selectedCategory,
                 selectedColor: const Color(0xFFF4B400),
                 onSelected: (_) => setState(() => _selectedCategory = cat),
               );
@@ -166,8 +154,6 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
           ),
         ),
         const SizedBox(height: 6),
-
-        // Astrologer Cards
         Expanded(
           child: ListView.builder(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
@@ -189,9 +175,7 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
               return Card(
                 margin: const EdgeInsets.only(bottom: 12),
                 elevation: 1.5,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Row(
@@ -234,17 +218,13 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
                             children: [
                               const Icon(Icons.star, size: 14, color: Colors.amber),
                               const SizedBox(width: 2),
-                              Text(
-                                '${astro.rating}',
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.bold, fontSize: 12),
-                              ),
+                              Text('${astro.rating}',
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.bold, fontSize: 12)),
                             ],
                           ),
-                          Text(
-                            '${astro.totalOrders} orders',
-                            style: TextStyle(fontSize: 10, color: Colors.grey.shade600),
-                          ),
+                          Text('${astro.totalOrders} orders',
+                              style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
                         ],
                       ),
                       const SizedBox(width: 14),
@@ -258,9 +238,7 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
                                   child: Text(
                                     astro.name,
                                     style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 15,
-                                    ),
+                                        fontWeight: FontWeight.bold, fontSize: 15),
                                   ),
                                 ),
                                 Icon(Icons.verified,
@@ -268,10 +246,9 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
                               ],
                             ),
                             const SizedBox(height: 3),
-                            Text(
-                              astro.specialties.join(', '),
-                              style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
-                            ),
+                            Text(astro.specialties.join(', '),
+                                style:
+                                    TextStyle(fontSize: 12, color: Colors.grey.shade700)),
                             Text(
                               '${astro.languages.join(', ')} • Exp: ${astro.experienceYears} yrs',
                               style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
@@ -305,14 +282,13 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
                                     : Text(
                                         '₹${astro.ratePerMin.toStringAsFixed(0)} / min',
                                         style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 14,
-                                        ),
+                                            fontWeight: FontWeight.bold, fontSize: 14),
                                       ),
                                 OutlinedButton(
                                   onPressed: () => _startConsultation(astro),
                                   style: OutlinedButton.styleFrom(
-                                    foregroundColor: isOnline ? Colors.green.shade700 : Colors.grey,
+                                    foregroundColor:
+                                        isOnline ? Colors.green.shade700 : Colors.grey,
                                     side: BorderSide(color: statusColor),
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 18, vertical: 6),

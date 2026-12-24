@@ -1,8 +1,182 @@
+enum UserRole { customer, astrologer, admin }
+
 enum AstrologerStatus { online, busy, offline }
+
+enum KycStatus { pending, approved, rejected }
+
+class UploadedDocument {
+  final String docType; // 'Government ID', 'PAN Card', 'Astrology Certificate', 'Profile Selfie'
+  final String fileName;
+  final int sizeBytes;
+  final String? localPath;
+  final DateTime uploadedAt;
+
+  const UploadedDocument({
+    required this.docType,
+    required this.fileName,
+    required this.sizeBytes,
+    this.localPath,
+    required this.uploadedAt,
+  });
+
+  String get readableSize {
+    if (sizeBytes < 1024) return '$sizeBytes B';
+    if (sizeBytes < 1024 * 1024) {
+      return '${(sizeBytes / 1024).toStringAsFixed(1)} KB';
+    }
+    return '${(sizeBytes / (1024 * 1024)).toStringAsFixed(2)} MB';
+  }
+}
+
+class AstrologerKycApplication {
+  final String id;
+  final String fullName;
+  final String email;
+  final String phone;
+  final String bio;
+  final List<String> specialties;
+  final List<String> languages;
+  final int experienceYears;
+  final double requestedRatePerMin;
+
+  // KYC & Payout Details
+  final String aadhaarNumber; // Stored masked in UI (XXXX-XXXX-1234)
+  final String panNumber;
+  final String bankHolderName;
+  final String bankAccountNumber;
+  final String ifscCode;
+  final String upiId;
+
+  final List<UploadedDocument> documents;
+  final KycStatus status;
+  final String adminRemarks;
+  final double approvedRatePerMin;
+  final double commissionPercent;
+  final DateTime submittedAt;
+  final DateTime? reviewedAt;
+
+  const AstrologerKycApplication({
+    required this.id,
+    required this.fullName,
+    required this.email,
+    required this.phone,
+    required this.bio,
+    required this.specialties,
+    required this.languages,
+    required this.experienceYears,
+    required this.requestedRatePerMin,
+    required this.aadhaarNumber,
+    required this.panNumber,
+    required this.bankHolderName,
+    required this.bankAccountNumber,
+    required this.ifscCode,
+    required this.upiId,
+    required this.documents,
+    required this.status,
+    this.adminRemarks = '',
+    double? approvedRatePerMin,
+    this.commissionPercent = 40.0,
+    required this.submittedAt,
+    this.reviewedAt,
+  }) : approvedRatePerMin = approvedRatePerMin ?? requestedRatePerMin;
+
+  String get maskedAadhaar {
+    final digits = aadhaarNumber.replaceAll(RegExp(r'\D'), '');
+    if (digits.length < 4) return 'XXXX-XXXX-XXXX';
+    return 'XXXX-XXXX-${digits.substring(digits.length - 4)}';
+  }
+
+  AstrologerKycApplication copyWith({
+    KycStatus? status,
+    String? adminRemarks,
+    double? approvedRatePerMin,
+    double? commissionPercent,
+    DateTime? reviewedAt,
+    List<UploadedDocument>? documents,
+  }) {
+    return AstrologerKycApplication(
+      id: id,
+      fullName: fullName,
+      email: email,
+      phone: phone,
+      bio: bio,
+      specialties: specialties,
+      languages: languages,
+      experienceYears: experienceYears,
+      requestedRatePerMin: requestedRatePerMin,
+      aadhaarNumber: aadhaarNumber,
+      panNumber: panNumber,
+      bankHolderName: bankHolderName,
+      bankAccountNumber: bankAccountNumber,
+      ifscCode: ifscCode,
+      upiId: upiId,
+      documents: documents ?? this.documents,
+      status: status ?? this.status,
+      adminRemarks: adminRemarks ?? this.adminRemarks,
+      approvedRatePerMin: approvedRatePerMin ?? this.approvedRatePerMin,
+      commissionPercent: commissionPercent ?? this.commissionPercent,
+      submittedAt: submittedAt,
+      reviewedAt: reviewedAt ?? this.reviewedAt,
+    );
+  }
+}
+
+class IncomingChatRequest {
+  final String id;
+  final String customerName;
+  final String birthSummary;
+  final String questionPreview;
+  final double ratePerMin;
+  final bool isFreeTrial;
+  final DateTime requestedAt;
+
+  const IncomingChatRequest({
+    required this.id,
+    required this.customerName,
+    required this.birthSummary,
+    required this.questionPreview,
+    required this.ratePerMin,
+    required this.isFreeTrial,
+    required this.requestedAt,
+  });
+}
+
+class AstrologerPayoutRequest {
+  final String id;
+  final String astrologerName;
+  final String astrologerEmail;
+  final String upiOrBank;
+  final double amountInr;
+  final String status; // 'Pending', 'Paid'
+  final DateTime requestedAt;
+
+  const AstrologerPayoutRequest({
+    required this.id,
+    required this.astrologerName,
+    required this.astrologerEmail,
+    required this.upiOrBank,
+    required this.amountInr,
+    required this.status,
+    required this.requestedAt,
+  });
+
+  AstrologerPayoutRequest copyWith({String? status}) {
+    return AstrologerPayoutRequest(
+      id: id,
+      astrologerName: astrologerName,
+      astrologerEmail: astrologerEmail,
+      upiOrBank: upiOrBank,
+      amountInr: amountInr,
+      status: status ?? this.status,
+      requestedAt: requestedAt,
+    );
+  }
+}
 
 class Astrologer {
   final String id;
   final String name;
+  final String email;
   final String bio;
   final List<String> specialties;
   final List<String> languages;
@@ -10,13 +184,18 @@ class Astrologer {
   final double rating;
   final int totalOrders;
   final double ratePerMin;
+  final double commissionPercent;
   final AstrologerStatus status;
+  final bool isVerified;
+  final bool isSuspended;
   final String avatarInitials;
   final int accentColorValue;
+  final double walletEarnings;
 
   const Astrologer({
     required this.id,
     required this.name,
+    required this.email,
     required this.bio,
     required this.specialties,
     required this.languages,
@@ -24,10 +203,43 @@ class Astrologer {
     required this.rating,
     required this.totalOrders,
     required this.ratePerMin,
+    this.commissionPercent = 40.0,
     required this.status,
+    this.isVerified = true,
+    this.isSuspended = false,
     required this.avatarInitials,
     required this.accentColorValue,
+    this.walletEarnings = 0.0,
   });
+
+  Astrologer copyWith({
+    double? ratePerMin,
+    double? commissionPercent,
+    AstrologerStatus? status,
+    bool? isSuspended,
+    double? walletEarnings,
+    int? totalOrders,
+  }) {
+    return Astrologer(
+      id: id,
+      name: name,
+      email: email,
+      bio: bio,
+      specialties: specialties,
+      languages: languages,
+      experienceYears: experienceYears,
+      rating: rating,
+      totalOrders: totalOrders ?? this.totalOrders,
+      ratePerMin: ratePerMin ?? this.ratePerMin,
+      commissionPercent: commissionPercent ?? this.commissionPercent,
+      status: status ?? this.status,
+      isVerified: isVerified,
+      isSuspended: isSuspended ?? this.isSuspended,
+      avatarInitials: avatarInitials,
+      accentColorValue: accentColorValue,
+      walletEarnings: walletEarnings ?? this.walletEarnings,
+    );
+  }
 }
 
 class BirthProfile {
@@ -35,7 +247,7 @@ class BirthProfile {
   final String fullName;
   final String gender;
   final DateTime birthDate;
-  final String birthTime; // HH:mm
+  final String birthTime;
   final String birthPlace;
   final double latitude;
   final double longitude;
@@ -68,7 +280,7 @@ class CityLocation {
 
 class ChatMessage {
   final String id;
-  final String senderRole; // 'user', 'astrologer', 'system'
+  final String senderRole;
   final String senderName;
   final String text;
   final DateTime timestamp;
@@ -84,7 +296,7 @@ class ChatMessage {
 
 class WalletTransaction {
   final String id;
-  final String type; // 'recharge', 'chat_debit', 'gift_debit', 'bonus'
+  final String type;
   final double amount;
   final double balanceAfter;
   final String description;
@@ -99,7 +311,7 @@ class WalletTransaction {
     required this.createdAt,
   });
 
-  bool get isCredit => type == 'recharge' || type == 'bonus';
+  bool get isCredit => type == 'recharge' || type == 'bonus' || type == 'refund';
 }
 
 class LiveSessionItem {
@@ -108,7 +320,7 @@ class LiveSessionItem {
   final Astrologer host;
   final int initialViewers;
   final String topicTag;
-  final String streamProvider; // 'agora', 'cloudflare', 'youtube'
+  final String streamProvider;
 
   const LiveSessionItem({
     required this.id,
@@ -169,14 +381,14 @@ class PlanetPosition {
 class KundliReport {
   final BirthProfile profile;
   final String ascendant;
-  final int ascendantSignNumber; // 1 = Aries ... 12 = Pisces
+  final int ascendantSignNumber;
   final String moonSign;
   final String sunSign;
   final String nakshatra;
   final String mangalDosha;
   final String sadeSatiStatus;
   final String currentDasha;
-  final Map<int, List<String>> housePlanets; // House 1..12 -> planet abbreviations
+  final Map<int, List<String>> housePlanets;
   final List<PlanetPosition> planets;
 
   const KundliReport({
@@ -197,7 +409,7 @@ class KundliReport {
 class MatchResult {
   final String boyName;
   final String girlName;
-  final double score; // Out of 36
+  final double score;
   final String verdict;
   final Map<String, String> kutaBreakdown;
 

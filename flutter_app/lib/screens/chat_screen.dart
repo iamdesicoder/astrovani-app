@@ -42,15 +42,15 @@ class _ChatScreenState extends State<ChatScreen> {
     _sessionId = 'sess_${DateTime.now().millisecondsSinceEpoch}';
 
     if (widget.isFreeTrial) {
-      appState.markFreeChatUsed();
+      if (appState.currentRole == UserRole.customer) appState.markFreeChatUsed();
       _remainingSeconds = AppConfig.freeTrialSeconds;
     } else {
-      final affordableMins =
-          (appState.walletBalance / widget.astrologer.ratePerMin).floor();
+      final affordableMins = appState.currentRole == UserRole.astrologer
+          ? 10
+          : (appState.walletBalance / widget.astrologer.ratePerMin).floor();
       _remainingSeconds = affordableMins * 60;
     }
 
-    // Auto-share birth details at start of chat (core Astrotalk UX)
     final bp = appState.primaryBirthProfile;
     _messages.add(ChatMessage(
       id: 'sys_kundli',
@@ -58,21 +58,24 @@ class _ChatScreenState extends State<ChatScreen> {
       senderName: 'System',
       text: bp != null
           ? 'Birth Details Shared Automatically:\n${bp.summaryLine}'
-          : 'Consultation started. Share your Date, Time & Place of birth.',
+          : 'Consultation started.',
       timestamp: DateTime.now(),
     ));
 
     _messages.add(ChatMessage(
-      id: 'astro_welcome',
-      senderRole: 'astrologer',
-      senderName: widget.astrologer.name,
-      text:
-          'Namaste ${appState.userName}! I have received your birth details. Please tell me your main question so I can analyze your chart right away.',
+      id: 'welcome_msg',
+      senderRole: appState.currentRole == UserRole.astrologer ? 'user' : 'astrologer',
+      senderName: appState.currentRole == UserRole.astrologer
+          ? 'Customer'
+          : widget.astrologer.name,
+      text: appState.currentRole == UserRole.astrologer
+          ? 'Namaste Guruji! Please check my career and marriage prospects from my birth chart.'
+          : 'Namaste ${appState.userName}! I have received your birth details. Please share your question.',
       timestamp: DateTime.now(),
     ));
 
     if (AppConfig.demoMode) {
-      _startDemoMeteringTimer();
+      _startDemoTimer();
     } else {
       _connectLiveSocket(appState);
     }
@@ -88,10 +91,8 @@ class _ChatScreenState extends State<ChatScreen> {
       walletBalance: appState.walletBalance,
       isFreeTrial: widget.isFreeTrial,
     );
-
     _socketService.onReceiveChatMessage((data) {
       if (!mounted) return;
-      if (data['senderRole'] == 'user') return; // Already added optimistically
       setState(() {
         _messages.add(ChatMessage(
           id: data['id']?.toString() ?? '${DateTime.now().millisecondsSinceEpoch}',
@@ -103,7 +104,6 @@ class _ChatScreenState extends State<ChatScreen> {
       });
       _scrollToBottom();
     });
-
     _socketService.onTimerTick((data) {
       if (!mounted) return;
       setState(() {
@@ -111,14 +111,13 @@ class _ChatScreenState extends State<ChatScreen> {
         _elapsedSeconds = (data['elapsedSeconds'] as num?)?.toInt() ?? _elapsedSeconds;
       });
     });
-
     _socketService.onSessionEnded((data) {
       if (!mounted) return;
       _endSessionLocally(data['reason']?.toString() ?? 'Session ended');
     });
   }
 
-  void _startDemoMeteringTimer() {
+  void _startDemoTimer() {
     _localTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted || _sessionEnded) {
         timer.cancel();
@@ -130,8 +129,9 @@ class _ChatScreenState extends State<ChatScreen> {
         if (_remainingSeconds > 0) _remainingSeconds -= 1;
       });
 
-      // Deduct per completed minute during paid consultations
-      if (!widget.isFreeTrial && _elapsedSeconds % 60 == 0) {
+      if (!widget.isFreeTrial &&
+          appState.currentRole == UserRole.customer &&
+          _elapsedSeconds % 60 == 0) {
         appState.debitWallet(
           amount: widget.astrologer.ratePerMin,
           description: '1 min chat with ${widget.astrologer.name}',
@@ -140,11 +140,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
       if (_remainingSeconds <= 0) {
         timer.cancel();
-        _endSessionLocally(
-          widget.isFreeTrial
-              ? 'Your 3-minute free trial has ended. Recharge wallet to continue.'
-              : 'Wallet balance reached ₹0. Session ended automatically.',
-        );
+        _endSessionLocally('Consultation timer reached 00:00.');
       }
     });
   }
@@ -169,10 +165,12 @@ class _ChatScreenState extends State<ChatScreen> {
     if (text.isEmpty || _sessionEnded) return;
 
     final appState = AppStateScope.of(context);
+    final myRole = appState.currentRole == UserRole.astrologer ? 'astrologer' : 'user';
+
     setState(() {
       _messages.add(ChatMessage(
-        id: 'u_${DateTime.now().millisecondsSinceEpoch}',
-        senderRole: 'user',
+        id: 'm_${DateTime.now().millisecondsSinceEpoch}',
+        senderRole: myRole,
         senderName: appState.userName,
         text: text,
         timestamp: DateTime.now(),
@@ -181,38 +179,29 @@ class _ChatScreenState extends State<ChatScreen> {
     _msgCtrl.clear();
     _scrollToBottom();
 
-    if (AppConfig.demoMode) {
-      Future.delayed(const Duration(milliseconds: 1100), () {
+    if (AppConfig.demoMode && myRole == 'user') {
+      Future.delayed(const Duration(milliseconds: 1000), () {
         if (!mounted || _sessionEnded) return;
         setState(() {
           _messages.add(ChatMessage(
             id: 'a_${DateTime.now().millisecondsSinceEpoch}',
             senderRole: 'astrologer',
             senderName: widget.astrologer.name,
-            text: _generateDemoAstrologerReply(text),
+            text:
+                'Based on your Dasha and Jupiter transit, steady discipline over the next 4 months brings positive results. Let me know if you want a simple remedy.',
             timestamp: DateTime.now(),
           ));
         });
         _scrollToBottom();
       });
-    } else {
+    } else if (!AppConfig.demoMode) {
       _socketService.sendChatMessage(
         sessionId: _sessionId,
         senderName: appState.userName,
         text: text,
+        senderRole: myRole,
       );
     }
-  }
-
-  String _generateDemoAstrologerReply(String userText) {
-    final lower = userText.toLowerCase();
-    if (lower.contains('job') || lower.contains('career') || lower.contains('exam')) {
-      return 'Looking at your 10th house and Jupiter transit, a strong career breakthrough window opens over the next 4–6 months. Stay disciplined on Thursdays and avoid rushing contracts.';
-    }
-    if (lower.contains('marriage') || lower.contains('love') || lower.contains('partner')) {
-      return 'Your 7th house Venus placement indicates loyal long-term partnership. Clear communication over the next 60 days will remove misunderstandings.';
-    }
-    return 'I have checked your planetary Dasha alignment. The current phase favors steady effort and patience. Would you like a specific remedy or timeline breakdown?';
   }
 
   void _scrollToBottom() {
@@ -220,7 +209,7 @@ class _ChatScreenState extends State<ChatScreen> {
       if (_scrollCtrl.hasClients) {
         _scrollCtrl.animateTo(
           _scrollCtrl.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 250),
+          duration: const Duration(milliseconds: 220),
           curve: Curves.easeOut,
         );
       }
@@ -245,6 +234,8 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final appState = AppStateScope.of(context);
+    final isAstroSide = appState.currentRole == UserRole.astrologer;
     final lowTime = _remainingSeconds <= 60 && !_sessionEnded;
 
     return Scaffold(
@@ -252,10 +243,13 @@ class _ChatScreenState extends State<ChatScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.astrologer.name, style: const TextStyle(fontSize: 15)),
+            Text(
+              isAstroSide ? 'Customer Consultation' : widget.astrologer.name,
+              style: const TextStyle(fontSize: 15),
+            ),
             Text(
               widget.isFreeTrial
-                  ? 'Free First Chat'
+                  ? 'Free Trial Session'
                   : '₹${widget.astrologer.ratePerMin.toStringAsFixed(0)}/min',
               style: const TextStyle(fontSize: 11, color: Colors.white70),
             ),
@@ -287,7 +281,7 @@ class _ChatScreenState extends State<ChatScreen> {
           TextButton(
             onPressed: () {
               _localTimer?.cancel();
-              _endSessionLocally('You ended the consultation.');
+              _endSessionLocally('Consultation ended.');
             },
             child: const Text('End', style: TextStyle(color: Colors.redAccent)),
           ),
@@ -295,17 +289,6 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
       body: Column(
         children: [
-          if (lowTime)
-            Container(
-              width: double.infinity,
-              color: Colors.red.shade50,
-              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 14),
-              child: Text(
-                'Less than 1 minute remaining! Session will auto-disconnect at 00:00.',
-                style: TextStyle(color: Colors.red.shade800, fontSize: 12),
-                textAlign: TextAlign.center,
-              ),
-            ),
           Expanded(
             child: ListView.builder(
               controller: _scrollCtrl,
@@ -332,9 +315,11 @@ class _ChatScreenState extends State<ChatScreen> {
                   );
                 }
 
-                final isUser = m.senderRole == 'user';
+                final isMine =
+                    (isAstroSide && m.senderRole == 'astrologer') ||
+                    (!isAstroSide && m.senderRole == 'user');
                 return Align(
-                  alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+                  alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
                   child: Container(
                     margin: const EdgeInsets.symmetric(vertical: 4),
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -342,13 +327,13 @@ class _ChatScreenState extends State<ChatScreen> {
                       maxWidth: MediaQuery.of(context).size.width * 0.76,
                     ),
                     decoration: BoxDecoration(
-                      color: isUser ? const Color(0xFF1A1A2E) : Colors.grey.shade200,
+                      color: isMine ? const Color(0xFF1A1A2E) : Colors.grey.shade200,
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Text(
                       m.text,
                       style: TextStyle(
-                        color: isUser ? Colors.white : Colors.black87,
+                        color: isMine ? Colors.white : Colors.black87,
                         fontSize: 14,
                       ),
                     ),
@@ -374,7 +359,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       decoration: InputDecoration(
                         hintText: _sessionEnded
                             ? 'Consultation ended'
-                            : 'Ask your question...',
+                            : 'Type your message...',
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(24),
                           borderSide: BorderSide.none,

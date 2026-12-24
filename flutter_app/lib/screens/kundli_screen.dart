@@ -17,7 +17,6 @@ class _KundliScreenState extends State<KundliScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabCtrl;
 
-  // Free Kundli form state
   final _nameCtrl = TextEditingController(text: 'Aarav Verma');
   DateTime _birthDate = DateTime(1999, 9, 7);
   TimeOfDay _birthTime = const TimeOfDay(hour: 8, minute: 30);
@@ -26,7 +25,6 @@ class _KundliScreenState extends State<KundliScreen>
   KundliReport? _report;
   bool _loading = false;
 
-  // Kundli Matching form state
   final _boyNameCtrl = TextEditingController(text: 'Rohan');
   final _girlNameCtrl = TextEditingController(text: 'Ananya');
   DateTime _boyDob = DateTime(1998, 5, 14);
@@ -61,7 +59,6 @@ class _KundliScreenState extends State<KundliScreen>
       latitude: _selectedCity.lat,
       longitude: _selectedCity.lng,
     );
-
     AppStateScope.of(context).addBirthProfile(profile);
     final report = await AstrologyService.generateKundli(profile);
     if (!mounted) return;
@@ -114,10 +111,8 @@ class _KundliScreenState extends State<KundliScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Enter Birth Details',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
+                const Text('Enter Birth Details',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 12),
                 TextField(
                   controller: _nameCtrl,
@@ -213,10 +208,8 @@ class _KundliScreenState extends State<KundliScreen>
         ),
         if (_report != null) ...[
           const SizedBox(height: 16),
-          const Text(
-            'Lagna Chart (North Indian Style)',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-          ),
+          const Text('Lagna Chart (North Indian Style)',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           const SizedBox(height: 10),
           Center(
             child: ConstrainedBox(
@@ -290,10 +283,8 @@ class _KundliScreenState extends State<KundliScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Ashta Kuta Kundli Matching (36 Gunas)',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
+                const Text('Ashta Kuta Kundli Matching (36 Gunas)',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 12),
                 TextField(
                   controller: _boyNameCtrl,
@@ -378,13 +369,9 @@ class _KundliScreenState extends State<KundliScreen>
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    _matchResult!.verdict,
-                    style: const TextStyle(
-                      color: Colors.green,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                  Text(_matchResult!.verdict,
+                      style: const TextStyle(
+                          color: Colors.green, fontWeight: FontWeight.bold)),
                   const Divider(height: 24),
                   ..._matchResult!.kutaBreakdown.entries
                       .map((e) => _kvRow(e.key, e.value)),
@@ -409,14 +396,11 @@ class _KundliScreenState extends State<KundliScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  "Today's Panchang • $today",
-                  style: const TextStyle(
-                    color: Color(0xFFF4B400),
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
-                  ),
-                ),
+                Text("Today's Panchang • $today",
+                    style: const TextStyle(
+                        color: Color(0xFFF4B400),
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15)),
                 const SizedBox(height: 8),
                 const Text(
                   'Tithi: Shukla Paksha Trayodashi  •  Nakshatra: Rohini\nRahu Kaal: 03:00 PM – 04:30 PM  •  Abhijit Muhurat: 11:58 AM – 12:40 PM',
@@ -439,9 +423,7 @@ class _KundliScreenState extends State<KundliScreen>
                 child: Text(
                   e.key.substring(0, 2).toUpperCase(),
                   style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF1A1A2E),
-                  ),
+                      fontWeight: FontWeight.bold, color: Color(0xFF1A1A2E)),
                 ),
               ),
               title: Text(e.key, style: const TextStyle(fontWeight: FontWeight.bold)),

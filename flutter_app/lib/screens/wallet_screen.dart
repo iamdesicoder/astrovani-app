@@ -75,7 +75,6 @@ class _WalletScreenState extends State<WalletScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        // Balance Card
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
@@ -90,10 +89,8 @@ class _WalletScreenState extends State<WalletScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Available Wallet Balance',
-                      style: TextStyle(color: Colors.white70, fontSize: 13),
-                    ),
+                    const Text('Available Wallet Balance',
+                        style: TextStyle(color: Colors.white70, fontSize: 13)),
                     const SizedBox(height: 6),
                     Text(
                       '₹${appState.walletBalance.toStringAsFixed(2)}',
@@ -120,15 +117,11 @@ class _WalletScreenState extends State<WalletScreen> {
           ),
         ),
         const SizedBox(height: 20),
-
-        // Recharge Packs
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'Add Money to Wallet',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-            ),
+            const Text('Add Money to Wallet',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
             Text(
               AppConfig.demoMode ? 'Demo Instant Top-up' : 'Razorpay UPI/Card',
               style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
@@ -157,10 +150,9 @@ class _WalletScreenState extends State<WalletScreen> {
                     Text(
                       '₹${amount.toStringAsFixed(0)}',
                       style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF1A1A2E),
-                      ),
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF1A1A2E)),
                     ),
                     const SizedBox(height: 4),
                     Container(
@@ -172,10 +164,9 @@ class _WalletScreenState extends State<WalletScreen> {
                       child: Text(
                         tag,
                         style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFFB8860B),
-                        ),
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFFB8860B)),
                       ),
                     ),
                   ],
@@ -185,12 +176,8 @@ class _WalletScreenState extends State<WalletScreen> {
           }).toList(),
         ),
         const SizedBox(height: 24),
-
-        // Transaction Ledger
-        const Text(
-          'Wallet Ledger History',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-        ),
+        const Text('Wallet Ledger History',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
         ...appState.transactions.map((tx) {
           final isCredit = tx.isCredit;
@@ -198,8 +185,7 @@ class _WalletScreenState extends State<WalletScreen> {
             margin: const EdgeInsets.only(bottom: 8),
             child: ListTile(
               leading: CircleAvatar(
-                backgroundColor:
-                    isCredit ? Colors.green.shade50 : Colors.red.shade50,
+                backgroundColor: isCredit ? Colors.green.shade50 : Colors.red.shade50,
                 child: Icon(
                   isCredit ? Icons.arrow_downward : Icons.arrow_upward,
                   color: isCredit ? Colors.green : Colors.red,

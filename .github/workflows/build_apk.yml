@@ -1,4 +1,4 @@
-name: Build AstroVani Android APK
+name: Build AstroVani Multi-Role Android APK
 
 on:
   push:
@@ -43,15 +43,15 @@ jobs:
               f.write(txt)
           EOF
 
-      - name: Install packages & build Release APK
+      - name: Analyze, install packages & build Release APK
         working-directory: build_workspace
         run: |
           flutter pub get
           flutter build apk --release
-          cp build/app/outputs/flutter-apk/app-release.apk ../AstroVani-MVP.apk
+          cp build/app/outputs/flutter-apk/app-release.apk ../AstroVani-MultiRole-v2.apk
 
       - name: Upload direct APK download
         uses: actions/upload-artifact@v7
         with:
-          path: AstroVani-MVP.apk
+          path: AstroVani-MultiRole-v2.apk
           archive: false

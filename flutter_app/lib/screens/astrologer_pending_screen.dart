@@ -1,0 +1,176 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import '../models/models.dart';
+import '../state/app_state.dart';
+import 'astrologer_kyc_screen.dart';
+
+class AstrologerPendingScreen extends StatelessWidget {
+  final AstrologerKycApplication? application;
+
+  const AstrologerPendingScreen({super.key, required this.application});
+
+  @override
+  Widget build(BuildContext context) {
+    final appState = AppStateScope.of(context);
+    final app = application;
+    final isRejected = app?.status == KycStatus.rejected;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('KYC Verification Status'),
+        actions: [
+          TextButton.icon(
+            onPressed: appState.logout,
+            icon: const Icon(Icons.logout, color: Color(0xFFF4B400), size: 18),
+            label: const Text('Switch Role', style: TextStyle(color: Color(0xFFF4B400))),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              color: isRejected ? Colors.red.shade50 : const Color(0xFFFFF8E1),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: isRejected ? Colors.red.shade300 : const Color(0xFFF4B400),
+              ),
+            ),
+            child: Column(
+              children: [
+                Icon(
+                  isRejected ? Icons.cancel_outlined : Icons.hourglass_top_rounded,
+                  size: 56,
+                  color: isRejected ? Colors.red.shade700 : const Color(0xFFD49A00),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  isRejected
+                      ? 'KYC Application Rejected'
+                      : 'KYC Verification Under Review',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  isRejected
+                      ? (app?.adminRemarks.isNotEmpty == true
+                          ? 'Admin Remarks: ${app!.adminRemarks}'
+                          : 'Some documents could not be verified. Please re-submit.')
+                      : 'Your identity, bank details & astrology certificates have been submitted to the Admin team. Once approved, your Partner Dashboard will unlock automatically.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13, color: Colors.grey.shade800, height: 1.4),
+                ),
+                if (app != null) ...[
+                  const SizedBox(height: 12),
+                  Chip(
+                    label: Text(
+                      'Submitted ${DateFormat('dd MMM yyyy, hh:mm a').format(app.submittedAt)}',
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          if (app != null) ...[
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Submitted KYC Summary',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                    const Divider(),
+                    _row('Name', app.fullName),
+                    _row('Email', app.email),
+                    _row('Aadhaar', app.maskedAadhaar),
+                    _row('PAN', app.panNumber),
+                    _row('Bank IFSC', app.ifscCode),
+                    _row('Requested Rate', '₹${app.requestedRatePerMin.toStringAsFixed(0)} / min'),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Uploaded Documents (${app.documents.length})',
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                    ),
+                    const Divider(),
+                    ...app.documents.map(
+                      (d) => ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.description_outlined, color: Colors.green),
+                        title: Text(d.docType,
+                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                        subtitle: Text('${d.fileName} • ${d.readableSize}',
+                            style: const TextStyle(fontSize: 11)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+
+          const SizedBox(height: 16),
+          if (isRejected)
+            FilledButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => AstrologerKycScreen(
+                      prefillName: app?.fullName ?? appState.userName,
+                      prefillEmail: app?.email ?? appState.userEmail,
+                    ),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.refresh),
+              label: const Text('Re-Submit KYC Documents'),
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF1A1A2E),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+              ),
+            ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: appState.logout,
+            icon: const Icon(Icons.admin_panel_settings_outlined),
+            label: const Text('Switch to Admin Login to Approve (Demo)'),
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(vertical: 13),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _row(String k, String v) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(k, style: TextStyle(color: Colors.grey.shade700, fontSize: 13)),
+          Text(v, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+        ],
+      ),
+    );
+  }
+}

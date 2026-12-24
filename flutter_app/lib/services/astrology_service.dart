@@ -3,23 +3,11 @@ import 'package:http/http.dart' as http;
 import '../config/app_config.dart';
 import '../models/models.dart';
 
-/// Generates Free Kundli & Ashta Kuta Matching.
-/// - In Production Mode: calls your cached Node.js proxy -> Prokerala / FreeAstrologyAPI
-/// - In Demo Mode (₹0 offline): produces deterministic Vedic chart data for UI & client demos
 class AstrologyService {
   static const List<String> _zodiacSigns = [
-    'Aries (Mesha)',
-    'Taurus (Vrishabha)',
-    'Gemini (Mithuna)',
-    'Cancer (Karka)',
-    'Leo (Simha)',
-    'Virgo (Kanya)',
-    'Libra (Tula)',
-    'Scorpio (Vrishchika)',
-    'Sagittarius (Dhanu)',
-    'Capricorn (Makara)',
-    'Aquarius (Kumbha)',
-    'Pisces (Meena)',
+    'Aries (Mesha)', 'Taurus (Vrishabha)', 'Gemini (Mithuna)', 'Cancer (Karka)',
+    'Leo (Simha)', 'Virgo (Kanya)', 'Libra (Tula)', 'Scorpio (Vrishchika)',
+    'Sagittarius (Dhanu)', 'Capricorn (Makara)', 'Aquarius (Kumbha)', 'Pisces (Meena)',
   ];
 
   static const List<String> _nakshatras = [
@@ -44,7 +32,6 @@ class AstrologyService {
           }),
         );
         if (response.statusCode == 200) {
-          // Map real Prokerala / backend response into KundliReport here
           final decoded = jsonDecode(response.body) as Map<String, dynamic>;
           final fallback = _buildDeterministicDemoKundli(profile);
           final data = decoded['data'] as Map<String, dynamic>?;
@@ -64,12 +51,9 @@ class AstrologyService {
             );
           }
         }
-      } catch (_) {
-        // Gracefully fall back if offline
-      }
+      } catch (_) {}
     }
-
-    await Future.delayed(const Duration(milliseconds: 300));
+    await Future.delayed(const Duration(milliseconds: 250));
     return _buildDeterministicDemoKundli(profile);
   }
 
@@ -146,17 +130,13 @@ class AstrologyService {
             boyDob.month * 5 +
             girlDob.month * 7) %
         17;
-    final total = 18.5 + hash; // 18.5 to 34.5 out of 36
+    final total = 18.5 + hash;
     final clamped = total > 35.0 ? 33.5 : total;
-
-    String verdict;
-    if (clamped >= 28) {
-      verdict = 'Excellent Match — Highly Auspicious';
-    } else if (clamped >= 22) {
-      verdict = 'Good Match — Recommended';
-    } else {
-      verdict = 'Average Match — Consult Astrologer for Remedies';
-    }
+    final verdict = clamped >= 28
+        ? 'Excellent Match — Highly Auspicious'
+        : clamped >= 22
+            ? 'Good Match — Recommended'
+            : 'Average Match — Consult Astrologer for Remedies';
 
     return MatchResult(
       boyName: boyName,

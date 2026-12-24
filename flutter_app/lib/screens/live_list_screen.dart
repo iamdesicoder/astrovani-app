@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../data/mock_data.dart';
+import '../state/app_state.dart';
 import 'live_room_screen.dart';
 
 class LiveListScreen extends StatelessWidget {
@@ -8,7 +8,7 @@ class LiveListScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sessions = MockData.liveSessions;
+    final sessions = AppStateScope.of(context).liveSessions;
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -117,19 +117,12 @@ class LiveListScreen extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                item.host.name,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
+                              Text(item.host.name,
+                                  style: const TextStyle(
+                                      color: Colors.white, fontWeight: FontWeight.w600)),
                               Text(
                                 '${item.topicTag} • Engine: ${item.streamProvider.toUpperCase()}',
-                                style: const TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 11,
-                                ),
+                                style: const TextStyle(color: Colors.white70, fontSize: 11),
                               ),
                             ],
                           ),

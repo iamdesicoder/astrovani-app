@@ -1,10 +1,11 @@
 import '../models/models.dart';
 
 class MockData {
-  static const List<Astrologer> astrologers = [
-    Astrologer(
+  static final List<Astrologer> initialAstrologers = [
+    const Astrologer(
       id: 'astro_1',
       name: 'Acharya Raghav Sharma',
+      email: 'raghav@astrovani.in',
       bio: 'Vedic Jyotish expert in career growth, marriage timing, and practical Kundli remedies.',
       specialties: ['Vedic', 'Kundli', 'Career'],
       languages: ['Hindi', 'English'],
@@ -12,13 +13,16 @@ class MockData {
       rating: 4.9,
       totalOrders: 4820,
       ratePerMin: 20,
+      commissionPercent: 40,
       status: AstrologerStatus.online,
       avatarInitials: 'RS',
       accentColorValue: 0xFF5C6BC0,
+      walletEarnings: 14850,
     ),
-    Astrologer(
+    const Astrologer(
       id: 'astro_2',
       name: 'Tarot Meera Joshi',
+      email: 'meera@astrovani.in',
       bio: 'Intuitive Tarot & Numerology guide for relationships, emotional clarity, and life choices.',
       specialties: ['Tarot', 'Love', 'Numerology'],
       languages: ['English', 'Hindi'],
@@ -26,13 +30,16 @@ class MockData {
       rating: 4.8,
       totalOrders: 2390,
       ratePerMin: 15,
+      commissionPercent: 40,
       status: AstrologerStatus.online,
       avatarInitials: 'MJ',
       accentColorValue: 0xFFAB47BC,
+      walletEarnings: 9420,
     ),
-    Astrologer(
+    const Astrologer(
       id: 'astro_3',
       name: 'Pandit Devendra Shastri',
+      email: 'devendra@astrovani.in',
       bio: 'Traditional KP Astrology & Vastu consultant with over 18 years of consultation experience.',
       specialties: ['Vedic', 'Vastu', 'Kundli'],
       languages: ['Hindi', 'Sanskrit'],
@@ -40,13 +47,16 @@ class MockData {
       rating: 4.9,
       totalOrders: 8150,
       ratePerMin: 25,
+      commissionPercent: 35,
       status: AstrologerStatus.busy,
       avatarInitials: 'DS',
       accentColorValue: 0xFFEF6C00,
+      walletEarnings: 28600,
     ),
-    Astrologer(
+    const Astrologer(
       id: 'astro_4',
       name: 'Ananya Numerology',
+      email: 'ananya@astrovani.in',
       bio: 'Name spelling corrections, business numerology, and partner compatibility analysis.',
       specialties: ['Numerology', 'Love', 'Career'],
       languages: ['English', 'Hindi', 'Marathi'],
@@ -54,52 +64,103 @@ class MockData {
       rating: 4.7,
       totalOrders: 1540,
       ratePerMin: 12,
+      commissionPercent: 40,
       status: AstrologerStatus.online,
       avatarInitials: 'AN',
       accentColorValue: 0xFF00897B,
-    ),
-    Astrologer(
-      id: 'astro_5',
-      name: 'Guru Vikramaditya',
-      bio: 'Specializes in Saturn transits, Sade Sati relief, and gemstone recommendations.',
-      specialties: ['Vedic', 'Career', 'Vastu'],
-      languages: ['Hindi', 'Punjabi'],
-      experienceYears: 15,
-      rating: 4.8,
-      totalOrders: 6120,
-      ratePerMin: 18,
-      status: AstrologerStatus.offline,
-      avatarInitials: 'GV',
-      accentColorValue: 0xFF3949AB,
+      walletEarnings: 6200,
     ),
   ];
 
-  static List<LiveSessionItem> get liveSessions => [
-        LiveSessionItem(
-          id: 'live_1',
-          title: 'Free Career & Govt Job Q&A — Drop Your DOB!',
-          host: astrologers[0],
-          initialViewers: 148,
-          topicTag: 'Career & Kundli',
-          streamProvider: 'agora',
+  static final List<AstrologerKycApplication> initialKycApplications = [
+    AstrologerKycApplication(
+      id: 'kyc_demo_1',
+      fullName: 'Pt. Shivam Trivedi',
+      email: 'shivam.jyotish@gmail.com',
+      phone: '+91 98110 44219',
+      bio: 'BHU Jyotish Acharya with 9 years experience in Muhurat, Marriage Matching & Vastu.',
+      specialties: ['Vedic', 'Kundli', 'Vastu'],
+      languages: ['Hindi', 'English', 'Sanskrit'],
+      experienceYears: 9,
+      requestedRatePerMin: 18,
+      aadhaarNumber: '482919405821',
+      panNumber: 'ABCPT4921K',
+      bankHolderName: 'Shivam Trivedi',
+      bankAccountNumber: '384920194821',
+      ifscCode: 'SBIN0001420',
+      upiId: 'shivam.trivedi@okicici',
+      documents: [
+        UploadedDocument(
+          docType: 'Government ID (Aadhaar)',
+          fileName: 'shivam_aadhaar_masked.pdf',
+          sizeBytes: 342100,
+          uploadedAt: DateTime.now().subtract(const Duration(hours: 5)),
         ),
-        LiveSessionItem(
-          id: 'live_2',
-          title: 'Yes/No Love Tarot Readings Live Now',
-          host: astrologers[1],
-          initialViewers: 92,
-          topicTag: 'Love Tarot',
-          streamProvider: 'cloudflare',
+        UploadedDocument(
+          docType: 'PAN Card Copy',
+          fileName: 'shivam_pan_card.jpg',
+          sizeBytes: 189400,
+          uploadedAt: DateTime.now().subtract(const Duration(hours: 5)),
         ),
-        LiveSessionItem(
-          id: 'live_3',
-          title: '2027 Numerology Lucky Numbers & Remedies',
-          host: astrologers[3],
-          initialViewers: 64,
-          topicTag: 'Numerology',
-          streamProvider: 'youtube',
+        UploadedDocument(
+          docType: 'Astrology Certificate / Degree',
+          fileName: 'bhu_jyotish_acharya_degree.pdf',
+          sizeBytes: 612500,
+          uploadedAt: DateTime.now().subtract(const Duration(hours: 5)),
         ),
-      ];
+        UploadedDocument(
+          docType: 'Live Selfie / Profile Photo',
+          fileName: 'shivam_selfie.jpg',
+          sizeBytes: 245000,
+          uploadedAt: DateTime.now().subtract(const Duration(hours: 5)),
+        ),
+      ],
+      status: KycStatus.pending,
+      submittedAt: DateTime.now().subtract(const Duration(hours: 5)),
+    ),
+  ];
+
+  static final List<IncomingChatRequest> initialIncomingChats = [
+    IncomingChatRequest(
+      id: 'req_101',
+      customerName: 'Rohan Malhotra',
+      birthSummary: '14/05/1998 • 07:15 AM • New Delhi',
+      questionPreview: 'Want to check government job timing in 2027.',
+      ratePerMin: 20,
+      isFreeTrial: false,
+      requestedAt: DateTime.now().subtract(const Duration(minutes: 1)),
+    ),
+    IncomingChatRequest(
+      id: 'req_102',
+      customerName: 'Priya Singh',
+      birthSummary: '22/11/2000 • 09:40 PM • Lucknow',
+      questionPreview: 'Is there Mangal Dosha affecting my marriage prospects?',
+      ratePerMin: 20,
+      isFreeTrial: true,
+      requestedAt: DateTime.now().subtract(const Duration(seconds: 25)),
+    ),
+  ];
+
+  static final List<AstrologerPayoutRequest> initialPayouts = [
+    AstrologerPayoutRequest(
+      id: 'pay_1',
+      astrologerName: 'Acharya Raghav Sharma',
+      astrologerEmail: 'raghav@astrovani.in',
+      upiOrBank: 'raghav.sharma@okhdfcbank',
+      amountInr: 4500,
+      status: 'Pending',
+      requestedAt: DateTime.now().subtract(const Duration(hours: 3)),
+    ),
+    AstrologerPayoutRequest(
+      id: 'pay_2',
+      astrologerName: 'Tarot Meera Joshi',
+      astrologerEmail: 'meera@astrovani.in',
+      upiOrBank: 'HDFC ****4921 (HDFC0000240)',
+      amountInr: 3200,
+      status: 'Paid',
+      requestedAt: DateTime.now().subtract(const Duration(days: 2)),
+    ),
+  ];
 
   static const List<VirtualGift> virtualGifts = [
     VirtualGift(id: 'g1', name: 'Rose', emoji: '🌹', priceInr: 11),
@@ -109,7 +170,6 @@ class MockData {
     VirtualGift(id: 'g5', name: 'Crown', emoji: '👑', priceInr: 251),
   ];
 
-  /// Built-in Indian cities dataset (zero-cost alternative to Google Places API)
   static const List<CityLocation> indianCities = [
     CityLocation('New Delhi', 'Delhi', 28.6139, 77.2090),
     CityLocation('Mumbai', 'Maharashtra', 19.0760, 72.8777),
