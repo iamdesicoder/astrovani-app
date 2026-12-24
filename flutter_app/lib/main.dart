@@ -18,17 +18,17 @@ Future<void> main() async {
     );
   }
 
-  runApp(const AstroVaniApp());
+  runApp(const AstroWithYouApp());
 }
 
-class AstroVaniApp extends StatefulWidget {
-  const AstroVaniApp({super.key});
+class AstroWithYouApp extends StatefulWidget {
+  const AstroWithYouApp({super.key});
 
   @override
-  State<AstroVaniApp> createState() => _AstroVaniAppState();
+  State<AstroWithYouApp> createState() => _AstroWithYouAppState();
 }
 
-class _AstroVaniAppState extends State<AstroVaniApp> {
+class _AstroWithYouAppState extends State<AstroWithYouApp> {
   final AppState _appState = AppState();
 
   @override
@@ -47,15 +47,15 @@ class _AstroVaniAppState extends State<AstroVaniApp> {
         theme: ThemeData(
           useMaterial3: true,
           colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFFF4B400),
-            primary: const Color(0xFF1A1A2E),
+            seedColor: const Color(0xFFE5B23E),
+            primary: const Color(0xFF0F172A),
           ),
           appBarTheme: const AppBarTheme(
-            backgroundColor: Color(0xFF1A1A2E),
+            backgroundColor: Color(0xFF0F172A),
             foregroundColor: Colors.white,
             elevation: 0,
           ),
-          scaffoldBackgroundColor: const Color(0xFFF7F8FC),
+          scaffoldBackgroundColor: const Color(0xFFF8F7F4),
         ),
         home: Builder(
           builder: (ctx) {

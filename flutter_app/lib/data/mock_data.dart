@@ -5,7 +5,7 @@ class MockData {
     const Astrologer(
       id: 'astro_1',
       name: 'Acharya Raghav Sharma',
-      email: 'raghav@astrovani.in',
+      email: 'raghav@astrowithyou.com',
       bio: 'Vedic Jyotish expert in career growth, marriage timing, and practical Kundli remedies.',
       specialties: ['Vedic', 'Kundli', 'Career'],
       languages: ['Hindi', 'English'],
@@ -22,7 +22,7 @@ class MockData {
     const Astrologer(
       id: 'astro_2',
       name: 'Tarot Meera Joshi',
-      email: 'meera@astrovani.in',
+      email: 'meera@astrowithyou.com',
       bio: 'Intuitive Tarot & Numerology guide for relationships, emotional clarity, and life choices.',
       specialties: ['Tarot', 'Love', 'Numerology'],
       languages: ['English', 'Hindi'],
@@ -39,7 +39,7 @@ class MockData {
     const Astrologer(
       id: 'astro_3',
       name: 'Pandit Devendra Shastri',
-      email: 'devendra@astrovani.in',
+      email: 'devendra@astrowithyou.com',
       bio: 'Traditional KP Astrology & Vastu consultant with over 18 years of consultation experience.',
       specialties: ['Vedic', 'Vastu', 'Kundli'],
       languages: ['Hindi', 'Sanskrit'],
@@ -56,7 +56,7 @@ class MockData {
     const Astrologer(
       id: 'astro_4',
       name: 'Ananya Numerology',
-      email: 'ananya@astrovani.in',
+      email: 'ananya@astrowithyou.com',
       bio: 'Name spelling corrections, business numerology, and partner compatibility analysis.',
       specialties: ['Numerology', 'Love', 'Career'],
       languages: ['English', 'Hindi', 'Marathi'],
@@ -153,7 +153,7 @@ class MockData {
     AstrologerPayoutRequest(
       id: 'pay_1',
       astrologerName: 'Acharya Raghav Sharma',
-      astrologerEmail: 'raghav@astrovani.in',
+      astrologerEmail: 'raghav@astrowithyou.com',
       upiOrBank: 'raghav.sharma@okhdfcbank',
       amountInr: 4500,
       status: 'Pending',
@@ -162,7 +162,7 @@ class MockData {
     AstrologerPayoutRequest(
       id: 'pay_2',
       astrologerName: 'Tarot Meera Joshi',
-      astrologerEmail: 'meera@astrovani.in',
+      astrologerEmail: 'meera@astrowithyou.com',
       upiOrBank: 'HDFC ****4921 (HDFC0000240)',
       amountInr: 3200,
       status: 'Paid',
@@ -211,4 +211,71 @@ class MockData {
     'Aquarius': 'Fresh perspectives unlock a stubborn problem. Great evening for reflection.',
     'Pisces': 'Compassion and artistic energy peak. Trust your instincts on personal matters.',
   };
+
+  /// Official 9 Services from https://www.astrowithyou.com/services/
+  static const List<AstroServiceItem> officialServices = [
+    AstroServiceItem(
+      id: 'srv_1',
+      title: 'Birth Chart (Kundli) Analysis',
+      subtitle: 'Detailed Vedic birth chart analysis and life insights.',
+      symbol: '✦',
+      filterCategory: 'Kundli',
+    ),
+    AstroServiceItem(
+      id: 'srv_2',
+      title: 'Love & Relationship Guidance',
+      subtitle: 'Insights for romance, partnership, and emotional harmony.',
+      symbol: '♥',
+      filterCategory: 'Love',
+    ),
+    AstroServiceItem(
+      id: 'srv_3',
+      title: 'Career & Financial Consultation',
+      subtitle: 'Career direction, growth, and financial planning guidance.',
+      symbol: '◆',
+      filterCategory: 'Career',
+    ),
+    AstroServiceItem(
+      id: 'srv_4',
+      title: 'Marriage Matching (Kundli Milan)',
+      subtitle: 'Compatibility analysis for marriage and long-term partnership.',
+      symbol: '⚭',
+      filterCategory: 'Matching',
+    ),
+    AstroServiceItem(
+      id: 'srv_5',
+      title: 'Gemstone & Remedy Consultation',
+      subtitle: 'Personalized gemstone and remedial measures.',
+      symbol: '✧',
+      filterCategory: 'Vedic',
+    ),
+    AstroServiceItem(
+      id: 'srv_6',
+      title: 'Personal Consultation',
+      subtitle: 'One-on-one consultation for your specific concerns.',
+      symbol: '☉',
+      filterCategory: 'All',
+    ),
+    AstroServiceItem(
+      id: 'srv_7',
+      title: 'Numerology',
+      subtitle: 'Name and date analysis for life path, cycles, and auspicious timing.',
+      symbol: '7',
+      filterCategory: 'Numerology',
+    ),
+    AstroServiceItem(
+      id: 'srv_8',
+      title: 'Vastu Consultation',
+      subtitle: 'Harmonize home or workspace energy — layout, directions & corrections.',
+      symbol: '⌂',
+      filterCategory: 'Vastu',
+    ),
+    AstroServiceItem(
+      id: 'srv_9',
+      title: 'Tarot Reading',
+      subtitle: 'Intuitive card guidance for clarity on love, career, and crossroads.',
+      symbol: '☽',
+      filterCategory: 'Tarot',
+    ),
+  ];
 }

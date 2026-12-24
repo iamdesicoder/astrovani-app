@@ -1,4 +1,4 @@
-name: Build AstroVani v3 Android APK
+name: Build Astro With You Android APK
 
 on:
   push:
@@ -25,15 +25,24 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Generate Android project & configure Camera/Audio permissions
+      - name: Generate Android project, copy brand assets & configure permissions
         run: |
-          flutter create --platforms=android --org com.client.astrovani build_workspace
+          flutter create --platforms=android --org com.astrowithyou build_workspace
           cp flutter_app/pubspec.yaml build_workspace/pubspec.yaml
           rm -rf build_workspace/lib
           cp -r flutter_app/lib build_workspace/lib
+          cp -r flutter_app/assets build_workspace/assets
+          # Copy custom Astro With You golden zodiac launcher icons
+          for density in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+            mkdir -p "build_workspace/android/app/src/main/res/$density"
+            cp "flutter_app/android_icons/$density/ic_launcher.png" "build_workspace/android/app/src/main/res/$density/ic_launcher.png"
+          done
           python3 - <<'EOF'
-          p = "build_workspace/android/app/src/main/AndroidManifest.xml"
-          with open(p, "r", encoding="utf-8") as f:
+          import os
+
+          # 1. Inject Camera & Audio permissions + Official Brand Label
+          manifest_path = "build_workspace/android/app/src/main/AndroidManifest.xml"
+          with open(manifest_path, "r", encoding="utf-8") as f:
               txt = f.read()
           perms = (
               '    <uses-permission android:name="android.permission.INTERNET" />\n'
@@ -47,9 +56,29 @@ jobs:
           )
           if "android.permission.CAMERA" not in txt:
               txt = txt.replace("<application", perms + "    <application", 1)
-          txt = txt.replace('android:label="build_workspace"', 'android:label="AstroVani"')
-          with open(p, "w", encoding="utf-8") as f:
+          txt = txt.replace('android:label="build_workspace"', 'android:label="Astro With You"')
+          with open(manifest_path, "w", encoding="utf-8") as f:
               f.write(txt)
+
+          # 2. Disable AGP release lint check to prevent LintDriver crash with CameraX
+          kts_path = "build_workspace/android/app/build.gradle.kts"
+          groovy_path = "build_workspace/android/app/build.gradle"
+          if os.path.exists(kts_path):
+              with open(kts_path, "r", encoding="utf-8") as f:
+                  g = f.read()
+              lint_block = "\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }\n"
+              if "checkReleaseBuilds" not in g:
+                  g = g.replace("android {", "android {" + lint_block, 1)
+                  with open(kts_path, "w", encoding="utf-8") as f:
+                      f.write(g)
+          elif os.path.exists(groovy_path):
+              with open(groovy_path, "r", encoding="utf-8") as f:
+                  g = f.read()
+              lint_block = "\n    lint {\n        checkReleaseBuilds false\n        abortOnError false\n    }\n"
+              if "checkReleaseBuilds" not in g:
+                  g = g.replace("android {", "android {" + lint_block, 1)
+                  with open(groovy_path, "w", encoding="utf-8") as f:
+                      f.write(g)
           EOF
 
       - name: Install Flutter packages
@@ -60,10 +89,10 @@ jobs:
         working-directory: build_workspace
         run: |
           flutter build apk --release
-          cp build/app/outputs/flutter-apk/app-release.apk ../AstroVani-MultiRole-v3.apk
+          cp build/app/outputs/flutter-apk/app-release.apk ../AstroWithYou-v4.apk
 
       - name: Upload direct APK download
         uses: actions/upload-artifact@v7
         with:
-          path: AstroVani-MultiRole-v3.apk
+          path: AstroWithYou-v4.apk
           archive: false

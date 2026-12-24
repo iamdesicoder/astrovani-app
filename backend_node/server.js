@@ -32,7 +32,7 @@ const kycApplications = []; // Replace with PostgreSQL `astrologer_kyc_applicati
 app.get('/health', (_req, res) => {
   res.json({
     status: 'ok',
-    service: 'AstroVani Multi-Role Engine v2',
+    service: 'Astro With You Multi-Role Engine v2',
     activeChats: activeChatSessions.size,
     activeLiveRooms: liveRooms.size,
     pendingKyc: kycApplications.filter((a) => a.verificationStatus === 'pending').length,
@@ -277,4 +277,4 @@ io.on('connection', (socket) => {
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`AstroVani Multi-Role Server running on :${PORT}`));
+server.listen(PORT, () => console.log(`Astro With You Multi-Role Server running on :${PORT}`));

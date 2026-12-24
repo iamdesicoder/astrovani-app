@@ -1,7 +1,7 @@
-name: astrovani_app
-description: Astrotalk-style Multi-Role Android & Web MVP (Live Camera/Audio + Split KYC Photos).
+name: astro_with_you
+description: Astro With You — Astrology, horoscopes & consultations (User + Astrologer KYC + Admin).
 publish_to: 'none'
-version: 3.0.0+3
+version: 4.0.0+4
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -27,3 +27,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/images/astro_with_you_logo.png

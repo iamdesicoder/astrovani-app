@@ -30,7 +30,7 @@ class _AdminShellState extends State<AdminShell> {
         title: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('AstroVani Admin Panel',
+            Text('Astro With You Admin Panel',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             Text('KYC Verification • Rates • Payouts',
                 style: TextStyle(fontSize: 11, color: Color(0xFFF4B400))),

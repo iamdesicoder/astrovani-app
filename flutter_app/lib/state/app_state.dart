@@ -6,7 +6,7 @@ class AppState extends ChangeNotifier {
   bool _isLoggedIn = false;
   UserRole _currentRole = UserRole.customer;
   String _userName = 'Guest User';
-  String _userEmail = 'demo@astrovani.in';
+  String _userEmail = 'demo@astrowithyou.com';
 
   // Customer wallet & free trial
   double _walletBalance = 100.0;
@@ -128,7 +128,7 @@ class AppState extends ChangeNotifier {
   }) {
     _currentRole = role;
     _userName = name.trim().isEmpty ? 'User' : name.trim();
-    _userEmail = email.trim().isEmpty ? 'demo@astrovani.in' : email.trim().toLowerCase();
+    _userEmail = email.trim().isEmpty ? 'demo@astrowithyou.com' : email.trim().toLowerCase();
     _isLoggedIn = true;
     notifyListeners();
   }

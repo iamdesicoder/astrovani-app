@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../config/app_config.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
+import '../widgets/brand_logo.dart';
 import 'astrologer_kyc_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -36,18 +37,19 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     if (_selectedRole == UserRole.admin) {
-      if (email != AppConfig.demoAdminEmail ||
+      final validAdminEmail = email == AppConfig.demoAdminEmail ||
+          email == AppConfig.demoAdminAltEmail;
+      if (!validAdminEmail ||
           (password.isNotEmpty && password != AppConfig.demoAdminPassword)) {
         _showSnack(
-            'Demo Admin credentials: ${AppConfig.demoAdminEmail} / ${AppConfig.demoAdminPassword}');
+            'Admin login: ${AppConfig.demoAdminEmail} / ${AppConfig.demoAdminPassword}');
         return;
       }
-      appState.login(role: UserRole.admin, name: 'Super Admin', email: email);
+      appState.login(role: UserRole.admin, name: 'Astro With You Admin', email: email);
       return;
     }
 
     if (_selectedRole == UserRole.astrologer) {
-      // Check if email matches an existing approved astrologer OR a submitted KYC application
       final approved = appState.astrologers
           .where((a) => a.email.toLowerCase() == email)
           .toList();
@@ -72,13 +74,12 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
 
-      // First-time astrologer -> prompt to complete KYC & document verification
       showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
           title: const Text('First-Time Astrologer Registration'),
           content: const Text(
-            'No verified astrologer account was found for this email. New astrologers must complete KYC and submit verification documents before going live.',
+            'No verified Astro With You partner account was found for this email. New astrologers must complete KYC, upload a Profile Picture, capture a Live Photo & submit certificates.',
           ),
           actions: [
             TextButton(
@@ -98,7 +99,6 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    // Customer login
     appState.login(
       role: UserRole.customer,
       name: _nameCtrl.text.trim().isEmpty ? 'Seeker' : _nameCtrl.text.trim(),
@@ -113,20 +113,20 @@ class _LoginScreenState extends State<LoginScreen> {
         appState.login(
           role: UserRole.customer,
           name: 'Demo User',
-          email: 'demo@astrovani.in',
+          email: 'user@astrowithyou.com',
         );
         break;
       case UserRole.astrologer:
         appState.login(
           role: UserRole.astrologer,
           name: 'Acharya Raghav Sharma',
-          email: 'raghav@astrovani.in',
+          email: 'raghav@astrowithyou.com',
         );
         break;
       case UserRole.admin:
         appState.login(
           role: UserRole.admin,
-          name: 'Platform Admin',
+          name: 'Astro With You Admin',
           email: AppConfig.demoAdminEmail,
         );
         break;
@@ -154,9 +154,9 @@ class _LoginScreenState extends State<LoginScreen> {
     final appState = AppStateScope.of(context);
 
     final roleSubtitle = switch (_selectedRole) {
-      UserRole.customer => 'Consult verified astrologers, Free Kundli & Live Q&A',
-      UserRole.astrologer => 'Partner console for consultations, Live streams & payouts',
-      UserRole.admin => 'Review Astrologer KYC docs, set rates & manage platform',
+      UserRole.customer => AppConfig.tagline,
+      UserRole.astrologer => 'Partner console for consultations, Live broadcasts & payouts',
+      UserRole.admin => 'Review Astrologer KYC docs, photos, rates & settlements',
     };
 
     final demoBtnLabel = switch (_selectedRole) {
@@ -166,7 +166,7 @@ class _LoginScreenState extends State<LoginScreen> {
     };
 
     return Scaffold(
-      backgroundColor: const Color(0xFF1A1A2E),
+      backgroundColor: const Color(0xFF0F172A),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -176,8 +176,8 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(Icons.auto_awesome, size: 58, color: Color(0xFFF4B400)),
-                  const SizedBox(height: 10),
+                  const Center(child: BrandLogo(size: 84)),
+                  const SizedBox(height: 12),
                   const Text(
                     AppConfig.appName,
                     textAlign: TextAlign.center,
@@ -185,22 +185,28 @@ class _LoginScreenState extends State<LoginScreen> {
                       fontSize: 28,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
-                      letterSpacing: 0.8,
+                      letterSpacing: 0.6,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 5),
                   Text(
                     roleSubtitle,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white70, fontSize: 12.5),
+                    style: const TextStyle(color: Color(0xFFF4C44E), fontSize: 13),
                   ),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 6),
+                  const Text(
+                    '◎ 15+ Years Experience  •  ✶ 100K+ Clients  •  ✦ Vedic Insights',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white60, fontSize: 11),
+                  ),
+                  const SizedBox(height: 20),
 
                   // 3-Role Switcher (User / Astrologer / Admin)
                   Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF262645),
+                      color: const Color(0xFF1E2949),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Row(
@@ -211,9 +217,10 @@ class _LoginScreenState extends State<LoginScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 16),
 
                   Card(
+                    color: const Color(0xFFFFFDF7),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                     child: Padding(
                       padding: const EdgeInsets.all(20),
@@ -231,10 +238,10 @@ class _LoginScreenState extends State<LoginScreen> {
                           const SizedBox(height: 4),
                           Text(
                             _selectedRole == UserRole.admin
-                                ? 'Demo: ${AppConfig.demoAdminEmail} / ${AppConfig.demoAdminPassword}'
+                                ? 'Admin: ${AppConfig.demoAdminEmail} / ${AppConfig.demoAdminPassword}'
                                 : _selectedRole == UserRole.astrologer
-                                    ? 'Verified partner email (e.g. raghav@astrovani.in) or register below'
-                                    : 'Zero-cost Email Auth (no SMS OTP charges)',
+                                    ? 'Verified email (e.g. raghav@astrowithyou.com) or register below'
+                                    : 'Classical Jyotish, modern clarity — zero-cost Email Auth',
                             style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
                           ),
                           const SizedBox(height: 16),
@@ -280,8 +287,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           FilledButton(
                             onPressed: _handleEmailLogin,
                             style: FilledButton.styleFrom(
-                              backgroundColor: const Color(0xFFF4B400),
-                              foregroundColor: const Color(0xFF1A1A2E),
+                              backgroundColor: const Color(0xFFE5B23E),
+                              foregroundColor: const Color(0xFF0F172A),
                               padding: const EdgeInsets.symmetric(vertical: 14),
                             ),
                             child: Text(
@@ -301,7 +308,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
 
-                          // First-Time Astrologer Registration & KYC CTA
                           if (_selectedRole == UserRole.astrologer) ...[
                             const Divider(height: 26),
                             Container(
@@ -309,22 +315,22 @@ class _LoginScreenState extends State<LoginScreen> {
                               decoration: BoxDecoration(
                                 color: const Color(0xFFFFF8E1),
                                 borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: const Color(0xFFFFE082)),
+                                border: Border.all(color: const Color(0xFFE5B23E)),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
                                   const Text(
-                                    'New Astrologer? Join AstroVani',
+                                    'New Astrologer? Join Astro With You',
                                     style: TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 13.5,
-                                      color: Color(0xFF1A1A2E),
+                                      color: Color(0xFF0F172A),
                                     ),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    'First-time partners must complete KYC (Aadhaar, PAN, Bank) & upload verification certificates for Admin approval.',
+                                    'Submit Aadhaar, PAN, Bank KYC, Profile Picture (Upload) & Live Verification Photo (Camera Capture) for Admin approval.',
                                     style: TextStyle(
                                         fontSize: 11.5, color: Colors.grey.shade800),
                                   ),
@@ -334,8 +340,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                     icon: const Icon(Icons.verified_user_outlined, size: 18),
                                     label: const Text('Register & Submit KYC Documents'),
                                     style: FilledButton.styleFrom(
-                                      backgroundColor: const Color(0xFF1A1A2E),
-                                      foregroundColor: const Color(0xFFF4B400),
+                                      backgroundColor: const Color(0xFF0F172A),
+                                      foregroundColor: const Color(0xFFF4C44E),
                                     ),
                                   ),
                                 ],
@@ -345,6 +351,12 @@ class _LoginScreenState extends State<LoginScreen> {
                         ],
                       ),
                     ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'www.astrowithyou.com  •  ${AppConfig.supportPhone}',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white54, fontSize: 11),
                   ),
                 ],
               ),
@@ -364,7 +376,7 @@ class _LoginScreenState extends State<LoginScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: active ? const Color(0xFFF4B400) : Colors.transparent,
+            color: active ? const Color(0xFFE5B23E) : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Row(
@@ -373,7 +385,7 @@ class _LoginScreenState extends State<LoginScreen> {
               Icon(
                 icon,
                 size: 16,
-                color: active ? const Color(0xFF1A1A2E) : Colors.white70,
+                color: active ? const Color(0xFF0F172A) : Colors.white70,
               ),
               const SizedBox(width: 5),
               Text(
@@ -381,7 +393,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.bold,
-                  color: active ? const Color(0xFF1A1A2E) : Colors.white70,
+                  color: active ? const Color(0xFF0F172A) : Colors.white70,
                 ),
               ),
             ],

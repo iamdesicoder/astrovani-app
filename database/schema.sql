@@ -1,5 +1,5 @@
 -- ============================================================================
--- AstroVani v2 - Multi-Role PostgreSQL Schema (User + Astrologer + Admin + KYC)
+-- Astro With You v2 - Multi-Role PostgreSQL Schema (User + Astrologer + Admin + KYC)
 -- Paste into Supabase Dashboard -> SQL Editor -> Run
 -- ============================================================================
 

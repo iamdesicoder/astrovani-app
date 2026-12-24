@@ -439,3 +439,20 @@ class MatchResult {
     required this.kutaBreakdown,
   });
 }
+
+
+class AstroServiceItem {
+  final String id;
+  final String title;
+  final String subtitle;
+  final String symbol;
+  final String filterCategory; // Matches astrologer specialties or 'Kundli' / 'Matching'
+
+  const AstroServiceItem({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    required this.symbol,
+    required this.filterCategory,
+  });
+}

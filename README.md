@@ -1,15 +1,9 @@
-# AstroVani v3 — Real Live Camera/Audio + Split KYC Photos (User + Astrologer + Admin)
+# Astro With You — Official Android & Web App (v4)
 
-## What's New in v3
-1. **Real Camera & Microphone in Astrologer One-to-Many Live Broadcast:**
-   - Requests real Android runtime permissions (`CAMERA` and `RECORD_AUDIO`) using `permission_handler` (`^12.0.1`), with an automatic **Open App Settings** prompt if permanently denied.
-   - Opens the real device camera (`camera` `^0.12.2` CameraX engine) with full-screen live video preview, live audio capture, **Flip Camera (Front/Back)**, **Mute/Unmute Mic**, **Camera On/Off**, **Flashlight/Torch**, and a live broadcast duration clock.
-   - Real-time Socket.IO comments and virtual gifts overlay smoothly on top of the live camera feed.
-2. **Separated KYC Profile Picture (Upload) & Live Verification Photo (Camera Capture):**
-   - **Profile Picture (Upload):** Astrologer uploads a public display headshot from their phone Gallery (`ImageSource.gallery`). Once approved by Admin, this photo becomes their avatar in the User Marketplace.
-   - **Live KYC Verification Photo (Capture Only):** Forces live front-camera capture (`ImageSource.camera`, `CameraDevice.front`) after requesting Camera permission—gallery uploads are disabled for liveness integrity, and an exact capture timestamp is recorded.
-   - **Admin Side-by-Side Photo Check:** Admin KYC Queue displays the uploaded Profile Picture and the Live Captured Photo side-by-side for visual verification before clicking **Approve & Publish**.
-
-## Rebuild APK on GitHub Actions
-1. Extract `astrotalk_multirole_v3.zip` and upload all files/folders (`.github`, `flutter_app`, `backend_node`, `database`, `README.md`) to your GitHub repo.
-2. Open the **Actions** tab → wait ~4 minutes for **Build AstroVani v3 Android APK** → download **`AstroVani-MultiRole-v3.apk`** from **Artifacts**.
+Branded to match **https://www.astrowithyou.com** with:
+- **Official Brand Identity:** "Astro With You", *"Unlock Your Destiny Through the Stars"*, deep cosmic navy (`#0F172A`) & celestial gold (`#E5B23E`), and custom golden zodiac-wheel + sun logo (`assets/images/astro_with_you_logo.png` + all 5 Android mipmap launcher icons).
+- **All 9 Website Services + About & Contact Tab:** Birth Chart Analysis, Love & Relationship Guidance, Career & Financial Consultation, Marriage Matching (Kundli Milan), Gemstone & Remedy Consultation, Personal Consultation, Numerology, Vastu Consultation, and Tarot Reading — plus client stats (`15+ Years Experience`, `100K+ Happy Clients`) and contact details (`+91 70115 09225`, `pramod101083@gmail.com`).
+- **3-Role Login:** User, Astrologer Partner, and Admin (`pramod101083@gmail.com` / `admin123`).
+- **Real Camera & Audio Live Broadcast:** Android `CAMERA` & `RECORD_AUDIO` runtime permissions, front/back camera flip, mic mute/unmute, camera pause, flashlight, and live Socket.IO chat overlay.
+- **Separated KYC Photos:** Profile Picture (Gallery Upload) vs. Live KYC Photo (Front Camera Capture Only), shown side-by-side in the Admin KYC Queue.
+- **Automated Cloud APK Builder:** Includes the CameraX AGP Lint fix (`checkReleaseBuilds = false`) in `.github/workflows/build_apk.yml` so GitHub Actions builds **`AstroWithYou-v4.apk`** cleanly.
