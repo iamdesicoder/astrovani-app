@@ -4,6 +4,8 @@ enum AstrologerStatus { online, busy, offline }
 
 enum KycStatus { pending, approved, rejected }
 
+enum ListingApprovalStatus { pending, approved, rejected }
+
 enum SessionChannel { chat, call, videoCall }
 
 class UploadedDocument {
@@ -1087,6 +1089,9 @@ class AstromallProduct {
   final String? listedByAstroId;
   final bool isActive;
   final String badgeTag;
+  final ListingApprovalStatus approvalStatus;
+  final String adminRemarks;
+  final DateTime? requestedAt;
 
   const AstromallProduct({
     required this.id,
@@ -1099,6 +1104,9 @@ class AstromallProduct {
     this.listedByAstroId,
     this.isActive = true,
     this.badgeTag = 'Verified',
+    this.approvalStatus = ListingApprovalStatus.approved,
+    this.adminRemarks = '',
+    this.requestedAt,
   });
 
   AstromallProduct copyWith({
@@ -1107,6 +1115,8 @@ class AstromallProduct {
     double? priceInr,
     String? benefit,
     bool? isActive,
+    ListingApprovalStatus? approvalStatus,
+    String? adminRemarks,
   }) =>
       AstromallProduct(
         id: id,
@@ -1119,6 +1129,9 @@ class AstromallProduct {
         listedByAstroId: listedByAstroId,
         isActive: isActive ?? this.isActive,
         badgeTag: badgeTag,
+        approvalStatus: approvalStatus ?? this.approvalStatus,
+        adminRemarks: adminRemarks ?? this.adminRemarks,
+        requestedAt: requestedAt,
       );
 }
 

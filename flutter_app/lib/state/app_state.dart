@@ -106,8 +106,30 @@ class AppState extends ChangeNotifier {
   List<PartnerNotice> get notices => List.unmodifiable(_notices);
   List<OrderRecord> get orderHistory => List.unmodifiable(_orderHistory);
   List<AstromallProduct> get astromallProducts => List.unmodifiable(_astromallProducts);
-  List<AstromallProduct> get activeAstromallProducts =>
-      _astromallProducts.where((p) => p.isActive).toList();
+  List<AstromallProduct> get activeAstromallProducts => _astromallProducts
+      .where((p) => p.isActive && p.approvalStatus == ListingApprovalStatus.approved)
+      .toList();
+  List<AstromallProduct> get approvedAstromallProducts => _astromallProducts
+      .where((p) => p.approvalStatus == ListingApprovalStatus.approved)
+      .toList();
+  List<AstromallProduct> get pendingAstromallRequests => _astromallProducts
+      .where((p) => p.approvalStatus == ListingApprovalStatus.pending)
+      .toList();
+  int get pendingAstromallRequestCount => pendingAstromallRequests.length;
+
+  List<AstromallProduct> astrologerListingRequests(String astroId) =>
+      _astromallProducts
+          .where((p) =>
+              p.listedByAstroId == astroId &&
+              p.approvalStatus != ListingApprovalStatus.approved)
+          .toList();
+
+  List<AstromallProduct> astrologerListedProducts(String astroId) =>
+      _astromallProducts
+          .where((p) =>
+              p.listedByAstroId == astroId &&
+              p.approvalStatus == ListingApprovalStatus.approved)
+          .toList();
   List<AstromallOrder> get astromallOrders => List.unmodifiable(_astromallOrders);
   List<AssistantThread> get assistantThreads => List.unmodifiable(_assistantThreads);
   List<CommunityFollower> get followers => List.unmodifiable(_followers);
@@ -225,9 +247,96 @@ class AppState extends ChangeNotifier {
     );
   }
 
-  // --- DYNAMIC ASTROMALL (ADMIN + ASTROLOGER LISTING -> USER PURCHASE SYNC) ---
+  // --- DYNAMIC ASTROMALL (ADMIN DIRECT + ASTROLOGER REQUEST -> ADMIN APPROVAL -> USER SYNC) ---
   void addAstromallProduct(AstromallProduct product) {
-    _astromallProducts.insert(0, product);
+    // Official Admin additions go live immediately as approved
+    _astromallProducts.insert(
+      0,
+      product.copyWith(
+        approvalStatus: ListingApprovalStatus.approved,
+        isActive: true,
+      ),
+    );
+    notifyListeners();
+  }
+
+  void submitAstrologerListingRequest(AstromallProduct product) {
+    // Astrologer listing requests ALWAYS stay pending until accepted by Admin
+    final req = AstromallProduct(
+      id: product.id,
+      name: product.name,
+      category: product.category,
+      priceInr: product.priceInr,
+      benefit: product.benefit,
+      listedByRole: 'Astrologer',
+      listedByName: product.listedByName,
+      listedByAstroId: product.listedByAstroId,
+      isActive: false,
+      badgeTag: product.badgeTag,
+      approvalStatus: ListingApprovalStatus.pending,
+      adminRemarks: 'Awaiting Admin review & approval',
+      requestedAt: DateTime.now(),
+    );
+    _astromallProducts.insert(0, req);
+    _notices.insert(
+      0,
+      PartnerNotice(
+        id: 'not_req_${DateTime.now().millisecondsSinceEpoch}',
+        title: 'AstroMall Listing Request Submitted',
+        body: 'Your request to list "${req.name}" (₹${req.priceInr.toStringAsFixed(0)}) has been sent to Admin for approval.',
+        tag: 'AstroMall',
+        createdAt: DateTime.now(),
+      ),
+    );
+    notifyListeners();
+  }
+
+  void approveAstromallListing(String productId, {double? approvedPrice}) {
+    final idx = _astromallProducts.indexWhere((p) => p.id == productId);
+    if (idx == -1) return;
+    final p = _astromallProducts[idx];
+    final updated = p.copyWith(
+      priceInr: approvedPrice ?? p.priceInr,
+      approvalStatus: ListingApprovalStatus.approved,
+      isActive: true,
+      adminRemarks: 'Approved by Admin & live on User AstroMall.',
+    );
+    _astromallProducts[idx] = updated;
+    _notices.insert(
+      0,
+      PartnerNotice(
+        id: 'not_app_${DateTime.now().millisecondsSinceEpoch}',
+        title: 'AstroMall Listing Approved!',
+        body: 'Admin approved "${updated.name}" at ₹${updated.priceInr.toStringAsFixed(0)}. It is now LIVE for all users.',
+        tag: 'AstroMall',
+        createdAt: DateTime.now(),
+      ),
+    );
+    notifyListeners();
+  }
+
+  void rejectAstromallListing(String productId, {required String reason}) {
+    final idx = _astromallProducts.indexWhere((p) => p.id == productId);
+    if (idx == -1) return;
+    final p = _astromallProducts[idx];
+    final remark = reason.trim().isEmpty
+        ? 'Listing did not meet AstroMall quality guidelines.'
+        : reason.trim();
+    _astromallProducts[idx] = p.copyWith(
+      approvalStatus: ListingApprovalStatus.rejected,
+      isActive: false,
+      adminRemarks: remark,
+    );
+    _notices.insert(
+      0,
+      PartnerNotice(
+        id: 'not_rej_${DateTime.now().millisecondsSinceEpoch}',
+        title: 'AstroMall Listing Request Rejected',
+        body: 'Admin rejected "${p.name}". Reason: $remark',
+        tag: 'AstroMall',
+        createdAt: DateTime.now(),
+      ),
+    );
     notifyListeners();
   }
 

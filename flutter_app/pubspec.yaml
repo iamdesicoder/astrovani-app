@@ -1,7 +1,7 @@
 name: astro_with_you
 description: Astro With You — Complete Multi-Role Astrology Platform (User + Partner Pro Dashboard + Admin).
 publish_to: 'none'
-version: 7.0.0+7
+version: 7.1.0+8
 
 environment:
   sdk: '>=3.4.0 <4.0.0'

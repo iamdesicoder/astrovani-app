@@ -651,82 +651,10 @@ class _AstromallOrdersScreenState extends State<AstromallOrdersScreen> {
   bool _showSearch = false;
 
   void _openListingsSheet(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.7,
-        builder: (_, sc) => ListView(
-          controller: sc,
-          padding: const EdgeInsets.all(16),
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('My Astromall Listings',
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-                FilledButton.icon(
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    showAddAstromallProductSheet(
-                      context,
-                      listedByRole: 'Astrologer',
-                      listedByName: widget.astrologer.name,
-                      listedByAstroId: widget.astrologer.id,
-                    );
-                  },
-                  icon: const Icon(Icons.add, size: 16),
-                  label: const Text('List Product'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF0F172A),
-                    foregroundColor: const Color(0xFFF4C44E),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            ...AppStateScope.of(context).astromallProducts.map(
-              (p) => Card(
-                margin: const EdgeInsets.only(bottom: 10),
-                child: ListTile(
-                  title: Text(p.name,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                  subtitle: Text('${p.category} • ₹${p.priceInr.toStringAsFixed(0)}\n${p.benefit}',
-                      style: const TextStyle(fontSize: 12)),
-                  isThreeLine: true,
-                  trailing: FilledButton(
-                    onPressed: () {
-                      AppStateScope.of(context).addSuggestedRemedy(
-                        SuggestedRemedy(
-                          id: 'rem_${DateTime.now().millisecondsSinceEpoch}',
-                          customerName: 'Abhay',
-                          userCode: 'AWY-GN2X47M',
-                          astrologerName: widget.astrologer.name,
-                          remedyTitle: p.name,
-                          category: p.category,
-                          details: p.benefit,
-                          priceInr: p.priceInr,
-                          isBooked: false,
-                          createdAt: DateTime.now(),
-                        ),
-                      );
-                      Navigator.pop(ctx);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('${p.name} suggested to user!')),
-                      );
-                    },
-                    style: FilledButton.styleFrom(backgroundColor: _kPartnerRose),
-                    child: const Text('Suggest'),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MyAstromallListingsScreen(astrologer: widget.astrologer),
       ),
     );
   }
@@ -1023,7 +951,7 @@ class _AstromallOrdersScreenState extends State<AstromallOrdersScreen> {
                         borderRadius: BorderRadius.circular(10)),
                   ),
                   child: const Text(
-                    'My Astromall Listings (+ Add Product)',
+                    AppStrings.t(context, 'my_astromall_listings'),
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                   ),
                 ),

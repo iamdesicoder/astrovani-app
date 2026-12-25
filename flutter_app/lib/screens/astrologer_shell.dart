@@ -1957,7 +1957,7 @@ class _AstrologerShellState extends State<AstrologerShell>
         const SizedBox(height: 16),
         Center(
           child: Text(
-            'version 7.0.0',
+            'version 7.1.0',
             style: TextStyle(fontSize: 13.5, color: Colors.grey.shade600),
           ),
         ),

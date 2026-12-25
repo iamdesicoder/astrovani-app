@@ -72,7 +72,11 @@ class _AdminShellState extends State<AdminShell> {
             label: AppStrings.t(context, 'astrologers'),
           ),
           NavigationDestination(
-            icon: const Icon(Icons.storefront_outlined),
+            icon: Badge(
+              isLabelVisible: appState.pendingAstromallRequestCount > 0,
+              label: Text('${appState.pendingAstromallRequestCount}'),
+              child: const Icon(Icons.storefront_outlined),
+            ),
             selectedIcon: const Icon(Icons.storefront),
             label: AppStrings.t(context, 'astromall'),
           ),
@@ -438,9 +442,11 @@ class _AdminShellState extends State<AdminShell> {
   }
 
 
-  // --- TAB 3: ASTROMALL CATALOG MANAGER (ADMIN + ASTROLOGER LISTINGS) ---
+  // --- TAB 3: ASTROMALL CATALOG MANAGER (ADMIN DIRECT + ASTROLOGER APPROVAL QUEUE) ---
   Widget _buildAstromallAdminTab(BuildContext context, AppState appState) {
-    final products = appState.astromallProducts;
+    final pendingReqs = appState.pendingAstromallRequests;
+    final approvedProducts = appState.approvedAstromallProducts;
+
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -461,7 +467,7 @@ class _AdminShellState extends State<AdminShell> {
                               fontSize: 15.5)),
                       SizedBox(height: 3),
                       Text(
-                        'Add official products or moderate items listed by Astrologers.',
+                        'Add official products or approve/reject Astrologer listing requests.',
                         style: TextStyle(color: Colors.white70, fontSize: 11.5),
                       ),
                     ],
@@ -485,11 +491,127 @@ class _AdminShellState extends State<AdminShell> {
             ),
           ),
         ),
-        const SizedBox(height: 14),
-        Text('Live AstroMall Listings (${products.length})',
+        const SizedBox(height: 16),
+
+        // PENDING ASTROLOGER LISTING REQUESTS QUEUE
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Astrologer Listing Requests (${pendingReqs.length})',
+              style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold),
+            ),
+            if (pendingReqs.isNotEmpty)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: Colors.orange.shade100,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  'Action Needed',
+                  style: TextStyle(
+                    color: Colors.orange.shade900,
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (pendingReqs.isEmpty)
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('No pending Astrologer listing requests right now.'),
+            ),
+          )
+        else
+          ...pendingReqs.map(
+            (p) => Card(
+              margin: const EdgeInsets.only(bottom: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(color: Colors.orange.shade300),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: Colors.orange.shade50,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            'REQUESTED BY ${p.listedByName.toUpperCase()}',
+                            style: TextStyle(
+                              color: Colors.orange.shade900,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          '₹${p.priceInr.toStringAsFixed(0)}',
+                          style: const TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 16),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(p.name,
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 15)),
+                    Text('${p.category} • ${p.badgeTag}',
+                        style: TextStyle(
+                            fontSize: 12, color: Colors.grey.shade600)),
+                    const SizedBox(height: 4),
+                    Text(p.benefit, style: const TextStyle(fontSize: 12.5)),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () =>
+                                _openRejectListingDialog(context, appState, p),
+                            icon: const Icon(Icons.close, size: 17),
+                            label: const Text('Reject'),
+                            style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.red),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: () =>
+                                _openApproveListingDialog(context, appState, p),
+                            icon: const Icon(Icons.check, size: 17),
+                            label: const Text('Approve & List'),
+                            style: FilledButton.styleFrom(
+                                backgroundColor: Colors.green),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+        const SizedBox(height: 18),
+        Text('Approved AstroMall Listings (${approvedProducts.length})',
             style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
-        ...products.map(
+        ...approvedProducts.map(
           (p) => Card(
             margin: const EdgeInsets.only(bottom: 10),
             child: ListTile(
@@ -522,6 +644,93 @@ class _AdminShellState extends State<AdminShell> {
           ),
         ),
       ],
+    );
+  }
+
+  void _openApproveListingDialog(
+    BuildContext context,
+    AppState appState,
+    AstromallProduct p,
+  ) {
+    final priceCtrl = TextEditingController(text: p.priceInr.toStringAsFixed(0));
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Approve "${p.name}"'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Requested by ${p.listedByName}. Confirm final marketplace price before publishing to Users:',
+              style: const TextStyle(fontSize: 12.5),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: priceCtrl,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Approved Price (₹)',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () {
+              final finalPrice = double.tryParse(priceCtrl.text.trim()) ?? p.priceInr;
+              appState.approveAstromallListing(p.id, approvedPrice: finalPrice);
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('"${p.name}" approved & LIVE in User AstroMall!'),
+                  backgroundColor: Colors.green,
+                ),
+              );
+            },
+            style: FilledButton.styleFrom(backgroundColor: Colors.green),
+            child: const Text('Approve & Publish'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openRejectListingDialog(
+    BuildContext context,
+    AppState appState,
+    AstromallProduct p,
+  ) {
+    final reasonCtrl = TextEditingController(
+      text: 'Please provide clearer product certification and pricing details.',
+    );
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Reject "${p.name}"'),
+        content: TextField(
+          controller: reasonCtrl,
+          maxLines: 3,
+          decoration: const InputDecoration(
+            labelText: 'Rejection Reason (visible to Astrologer)',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () {
+              appState.rejectAstromallListing(p.id, reason: reasonCtrl.text);
+              Navigator.pop(ctx);
+            },
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Reject Request'),
+          ),
+        ],
+      ),
     );
   }
 

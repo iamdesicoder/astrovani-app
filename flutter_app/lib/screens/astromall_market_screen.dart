@@ -1,20 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../l10n/app_strings.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 
-/// Shared modal sheet allowing BOTH Admins and Astrologers to list items on AstroMall
+const Color _kMallRose = Color(0xFFF39C9B);
+
+/// Shared modal sheet:
+/// - Admin -> publishes immediately to User AstroMall (approved)
+/// - Astrologer -> submits a Listing Request (pending) that MUST be accepted by Admin first
 void showAddAstromallProductSheet(
   BuildContext context, {
   required String listedByRole, // 'Admin' or 'Astrologer'
   required String listedByName,
   String? listedByAstroId,
 }) {
+  final isAdmin = listedByRole == 'Admin';
   final nameCtrl = TextEditingController();
   final priceCtrl = TextEditingController(text: '799');
   final benefitCtrl = TextEditingController();
   final tagCtrl = TextEditingController(
-    text: listedByRole == 'Admin' ? 'Official' : 'Astrologer Energized',
+    text: isAdmin ? 'Official' : 'Astrologer Energized',
   );
   String category = 'Bracelets';
 
@@ -37,14 +43,16 @@ void showAddAstromallProductSheet(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              listedByRole == 'Admin'
+              isAdmin
                   ? 'Add Official AstroMall Product'
-                  : 'List Product / E-Pooja on AstroMall',
+                  : 'Request New AstroMall Listing',
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 4),
             Text(
-              'Will appear immediately in the User AstroMall Marketplace as listed by $listedByName.',
+              isAdmin
+                  ? 'Published directly to the User AstroMall Marketplace as $listedByName.'
+                  : 'Your listing request will appear under "Requests" and go live to Users only after Admin approval.',
               style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
             ),
             const SizedBox(height: 12),
@@ -117,37 +125,53 @@ void showAddAstromallProductSheet(
               onPressed: () {
                 if (nameCtrl.text.trim().isEmpty) return;
                 final price = double.tryParse(priceCtrl.text.trim()) ?? 699;
-                AppStateScope.of(context).addAstromallProduct(
-                  AstromallProduct(
-                    id: 'am_${DateTime.now().millisecondsSinceEpoch}',
-                    name: nameCtrl.text.trim(),
-                    category: category,
-                    priceInr: price,
-                    benefit: benefitCtrl.text.trim().isEmpty
-                        ? 'Authentic energized Astro With You spiritual offering.'
-                        : benefitCtrl.text.trim(),
-                    listedByRole: listedByRole,
-                    listedByName: listedByName,
-                    listedByAstroId: listedByAstroId,
-                    isActive: true,
-                    badgeTag:
-                        tagCtrl.text.trim().isEmpty ? 'Verified' : tagCtrl.text.trim(),
-                  ),
+                final product = AstromallProduct(
+                  id: 'am_${DateTime.now().millisecondsSinceEpoch}',
+                  name: nameCtrl.text.trim(),
+                  category: category,
+                  priceInr: price,
+                  benefit: benefitCtrl.text.trim().isEmpty
+                      ? 'Authentic energized Astro With You spiritual offering.'
+                      : benefitCtrl.text.trim(),
+                  listedByRole: listedByRole,
+                  listedByName: listedByName,
+                  listedByAstroId: listedByAstroId,
+                  isActive: isAdmin,
+                  badgeTag:
+                      tagCtrl.text.trim().isEmpty ? 'Verified' : tagCtrl.text.trim(),
+                  approvalStatus: isAdmin
+                      ? ListingApprovalStatus.approved
+                      : ListingApprovalStatus.pending,
+                  requestedAt: DateTime.now(),
                 );
+
+                final state = AppStateScope.of(context);
+                if (isAdmin) {
+                  state.addAstromallProduct(product);
+                } else {
+                  state.submitAstrologerListingRequest(product);
+                }
                 Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(
-                        '"${nameCtrl.text.trim()}" is now LIVE on User AstroMall!'),
-                    backgroundColor: Colors.green,
+                      isAdmin
+                          ? '"${product.name}" is now LIVE on User AstroMall!'
+                          : 'Listing request for "${product.name}" submitted — awaiting Admin approval.',
+                    ),
+                    backgroundColor: isAdmin ? Colors.green : Colors.orange.shade800,
                   ),
                 );
               },
-              icon: const Icon(Icons.storefront),
-              label: const Text('Publish to AstroMall'),
+              icon: Icon(isAdmin ? Icons.storefront : Icons.send_outlined),
+              label: Text(
+                isAdmin ? 'Publish to AstroMall' : 'Submit Listing Request',
+              ),
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF0F172A),
-                foregroundColor: const Color(0xFFF4C44E),
+                backgroundColor:
+                    isAdmin ? const Color(0xFF0F172A) : _kMallRose,
+                foregroundColor:
+                    isAdmin ? const Color(0xFFF4C44E) : const Color(0xFF0F172A),
                 padding: const EdgeInsets.symmetric(vertical: 13),
               ),
             ),
@@ -158,6 +182,425 @@ void showAddAstromallProductSheet(
   );
 }
 
+// ==============================================================================
+// ASTROLOGER SCREEN: MY ASTROMALL LISTINGS (Requests | Listed + "+ Add New Listings")
+// ==============================================================================
+class MyAstromallListingsScreen extends StatefulWidget {
+  final Astrologer astrologer;
+
+  const MyAstromallListingsScreen({super.key, required this.astrologer});
+
+  @override
+  State<MyAstromallListingsScreen> createState() =>
+      _MyAstromallListingsScreenState();
+}
+
+class _MyAstromallListingsScreenState extends State<MyAstromallListingsScreen>
+    with SingleTickerProviderStateMixin {
+  late TabController _tabCtrl;
+  bool _showSearch = false;
+  String _searchQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _tabCtrl = TabController(length: 2, vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _tabCtrl.dispose();
+    super.dispose();
+  }
+
+  List<AstromallProduct> _applySearch(List<AstromallProduct> list) {
+    if (_searchQuery.trim().isEmpty) return list;
+    final q = _searchQuery.toLowerCase();
+    return list
+        .where((p) =>
+            p.name.toLowerCase().contains(q) ||
+            p.category.toLowerCase().contains(q))
+        .toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final appState = AppStateScope.of(context);
+    final requests =
+        _applySearch(appState.astrologerListingRequests(widget.astrologer.id));
+    final listed =
+        _applySearch(appState.astrologerListedProducts(widget.astrologer.id));
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: _kMallRose,
+        foregroundColor: const Color(0xFF1E293B),
+        elevation: 0,
+        title: Text(
+          AppStrings.t(context, 'my_astromall_listings'),
+          style: const TextStyle(
+            fontWeight: FontWeight.w500,
+            fontSize: 18.5,
+            color: Color(0xFF1E293B),
+          ),
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.search, color: Color(0xFF1E293B), size: 25),
+            onPressed: () => setState(() => _showSearch = !_showSearch),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          if (_showSearch)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+              child: TextField(
+                onChanged: (v) => setState(() => _searchQuery = v),
+                decoration: const InputDecoration(
+                  hintText: 'Search by product name or category...',
+                  prefixIcon: Icon(Icons.search),
+                  isDense: true,
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ),
+
+          // 2-Tab Bar: Requests | Listed (exact underline style)
+          Material(
+            color: Theme.of(context).cardColor,
+            child: TabBar(
+              controller: _tabCtrl,
+              labelColor: Theme.of(context).brightness == Brightness.dark
+                  ? Colors.white
+                  : const Color(0xFF0F172A),
+              unselectedLabelColor: Colors.grey.shade600,
+              indicatorColor: _kMallRose,
+              indicatorWeight: 2.8,
+              indicatorSize: TabBarIndicatorSize.tab,
+              labelStyle:
+                  const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+              tabs: [
+                Tab(
+                  text: requests.isEmpty
+                      ? AppStrings.t(context, 'requests')
+                      : '${AppStrings.t(context, "requests")} (${requests.length})',
+                ),
+                Tab(
+                  text: listed.isEmpty
+                      ? AppStrings.t(context, 'listed')
+                      : '${AppStrings.t(context, "listed")} (${listed.length})',
+                ),
+              ],
+            ),
+          ),
+
+          Expanded(
+            child: TabBarView(
+              controller: _tabCtrl,
+              children: [
+                // TAB 1: REQUESTS (Pending / Rejected — awaiting Admin acceptance)
+                requests.isEmpty
+                    ? Center(
+                        child: Text(
+                          AppStrings.t(context, 'no_data_available'),
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                            color: Color(0xFF334155),
+                          ),
+                        ),
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.all(14),
+                        itemCount: requests.length,
+                        itemBuilder: (_, idx) {
+                          final p = requests[idx];
+                          final isRejected =
+                              p.approvalStatus == ListingApprovalStatus.rejected;
+                          final badgeColor =
+                              isRejected ? Colors.red : Colors.orange.shade800;
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              side: BorderSide(
+                                color: badgeColor.withValues(alpha: 0.45),
+                              ),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 8, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: badgeColor.withValues(alpha: 0.12),
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        child: Text(
+                                          isRejected
+                                              ? 'REJECTED BY ADMIN'
+                                              : 'PENDING ADMIN APPROVAL',
+                                          style: TextStyle(
+                                            color: badgeColor,
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ),
+                                      Text(
+                                        '₹${p.priceInr.toStringAsFixed(0)}',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 16,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    p.name,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    '${p.category} • ${p.badgeTag}',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.grey.shade600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(p.benefit,
+                                      style: const TextStyle(fontSize: 12.5)),
+                                  if (p.adminRemarks.isNotEmpty) ...[
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      'Status: ${p.adminRemarks}',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: isRejected
+                                            ? Colors.red.shade700
+                                            : Colors.orange.shade900,
+                                        fontStyle: FontStyle.italic,
+                                      ),
+                                    ),
+                                  ],
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      if (p.requestedAt != null)
+                                        Text(
+                                          'Requested ${DateFormat("dd MMM, hh:mm a").format(p.requestedAt!)}',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: Colors.grey.shade600,
+                                          ),
+                                        )
+                                      else
+                                        const SizedBox.shrink(),
+                                      TextButton.icon(
+                                        onPressed: () =>
+                                            appState.deleteAstromallProduct(p.id),
+                                        icon: const Icon(Icons.delete_outline,
+                                            size: 16, color: Colors.red),
+                                        label: const Text('Withdraw',
+                                            style: TextStyle(
+                                                color: Colors.red, fontSize: 12)),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+
+                // TAB 2: LISTED (Admin-approved & LIVE on User AstroMall)
+                listed.isEmpty
+                    ? Center(
+                        child: Text(
+                          AppStrings.t(context, 'no_data_available'),
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                            color: Color(0xFF334155),
+                          ),
+                        ),
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.all(14),
+                        itemCount: listed.length,
+                        itemBuilder: (_, idx) {
+                          final p = listed[idx];
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 8, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: p.isActive
+                                              ? const Color(0xFFDCFCE7)
+                                              : Colors.grey.shade200,
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        child: Text(
+                                          p.isActive
+                                              ? 'APPROVED • LIVE'
+                                              : 'PAUSED BY ADMIN',
+                                          style: TextStyle(
+                                            color: p.isActive
+                                                ? const Color(0xFF15803D)
+                                                : Colors.grey.shade700,
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ),
+                                      Text(
+                                        '₹${p.priceInr.toStringAsFixed(0)}',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 16,
+                                          color: Color(0xFF16A34A),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    p.name,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    '${p.category} • ${p.badgeTag}',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.grey.shade600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(p.benefit,
+                                      style: const TextStyle(fontSize: 12.5)),
+                                  const SizedBox(height: 10),
+                                  Align(
+                                    alignment: Alignment.centerRight,
+                                    child: OutlinedButton(
+                                      onPressed: () {
+                                        appState.addSuggestedRemedy(
+                                          SuggestedRemedy(
+                                            id: 'rem_${DateTime.now().millisecondsSinceEpoch}',
+                                            customerName: 'Abhay',
+                                            userCode: 'AWY-GN2X47M',
+                                            astrologerName: widget.astrologer.name,
+                                            remedyTitle: p.name,
+                                            category: p.category,
+                                            details: p.benefit,
+                                            priceInr: p.priceInr,
+                                            isBooked: false,
+                                            createdAt: DateTime.now(),
+                                          ),
+                                        );
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                                '"${p.name}" suggested as remedy!'),
+                                          ),
+                                        );
+                                      },
+                                      style: OutlinedButton.styleFrom(
+                                        side: const BorderSide(color: _kMallRose),
+                                      ),
+                                      child: const Text('Suggest Remedy',
+                                          style: TextStyle(fontSize: 12)),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+              ],
+            ),
+          ),
+
+          // Bottom Pinned Button: "+ Add New Listings"
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () {
+                    showAddAstromallProductSheet(
+                      context,
+                      listedByRole: 'Astrologer',
+                      listedByName: widget.astrologer.name,
+                      listedByAstroId: widget.astrologer.id,
+                    );
+                    _tabCtrl.animateTo(0); // Switch to Requests tab to see new pending request
+                  },
+                  icon: const Icon(Icons.add, size: 22),
+                  label: Text(
+                    AppStrings.t(context, 'add_new_listings'),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 16,
+                    ),
+                  ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _kMallRose,
+                    foregroundColor: const Color(0xFF0F172A),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ==============================================================================
+// CUSTOMER SCREEN: ASTROMALL MARKETPLACE (Shows ONLY Admin-Approved & Active Items)
+// ==============================================================================
 class AstromallMarketScreen extends StatefulWidget {
   final VoidCallback onOpenWallet;
 
@@ -320,7 +763,6 @@ class _AstromallMarketScreenState extends State<AstromallMarketScreen> {
 
     return Column(
       children: [
-        // Hero Banner
         Container(
           width: double.infinity,
           margin: const EdgeInsets.fromLTRB(16, 12, 16, 6),
@@ -349,7 +791,7 @@ class _AstromallMarketScreenState extends State<AstromallMarketScreen> {
                     ),
                     const SizedBox(height: 2),
                     const Text(
-                      'Energized Bracelets, Gemstones & Live E-Poojas by Official Store & Verified Astrologers.',
+                      'Admin-verified Bracelets, Gemstones & Live E-Poojas by Official Store & Astrologers.',
                       style: TextStyle(color: Colors.white70, fontSize: 11.5),
                     ),
                   ],
@@ -370,8 +812,6 @@ class _AstromallMarketScreenState extends State<AstromallMarketScreen> {
             ],
           ),
         ),
-
-        // Search Bar
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
           child: TextField(
@@ -388,8 +828,6 @@ class _AstromallMarketScreenState extends State<AstromallMarketScreen> {
             ),
           ),
         ),
-
-        // Category Chips
         SizedBox(
           height: 42,
           child: ListView.separated(
@@ -409,8 +847,6 @@ class _AstromallMarketScreenState extends State<AstromallMarketScreen> {
           ),
         ),
         const SizedBox(height: 6),
-
-        // Product Cards
         Expanded(
           child: products.isEmpty
               ? const Center(child: Text('No products found in this category.'))
