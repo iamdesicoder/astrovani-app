@@ -1,7 +1,7 @@
 name: astro_with_you
-description: Astro With You — Astrology, horoscopes & consultations (User + Astrologer KYC + Admin).
+description: Astro With You — Complete Multi-Role Astrology Platform (User + Partner Pro Dashboard + Admin).
 publish_to: 'none'
-version: 4.0.0+4
+version: 5.0.0+5
 
 environment:
   sdk: '>=3.4.0 <4.0.0'

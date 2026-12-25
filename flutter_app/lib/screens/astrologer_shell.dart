@@ -1,10 +1,15 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../data/mock_data.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import 'astrologer_pending_screen.dart';
+import 'astrologer_tools_screens.dart';
+import 'call_session_screen.dart';
 import 'chat_screen.dart';
 import 'live_room_screen.dart';
+import 'performance_dashboard_screen.dart';
 
 class AstrologerShell extends StatefulWidget {
   const AstrologerShell({super.key});
@@ -15,13 +20,15 @@ class AstrologerShell extends StatefulWidget {
 
 class _AstrologerShellState extends State<AstrologerShell> {
   int _tabIdx = 0;
+  String _orderFilter = 'All';
+
+  void _switchTab(int idx) => setState(() => _tabIdx = idx);
 
   @override
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
     final astro = appState.currentAstrologerProfile;
 
-    // Gatekeeper: if not yet approved by Admin, show KYC status screen
     if (astro == null || !astro.isVerified) {
       return AstrologerPendingScreen(application: appState.currentAstrologerKyc);
     }
@@ -51,175 +58,1206 @@ class _AstrologerShellState extends State<AstrologerShell> {
       );
     }
 
-    final tabs = [
-      _buildDeskTab(context, appState, astro),
-      _buildEarningsTab(context, appState, astro),
-      _buildProfileKycTab(context, appState, astro),
+    final pages = [
+      _buildHomeTab(context, appState, astro),
+      _buildOrdersTab(context, appState, astro),
+      _buildWalletTab(context, appState, astro),
+      _buildNoticeTab(context, appState),
+      _buildProfileTab(context, appState, astro),
     ];
 
     return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Astrologer Partner', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            Text(
-              '${astro.name} • KYC Verified',
-              style: const TextStyle(fontSize: 11, color: Color(0xFFF4B400)),
-            ),
-          ],
-        ),
-        actions: [
-          IconButton(
-            onPressed: appState.logout,
-            icon: const Icon(Icons.logout),
-            tooltip: 'Switch Role / Logout',
-          ),
-        ],
-      ),
-      body: tabs[_tabIdx],
+      backgroundColor: const Color(0xFFF6F6F8),
+      appBar: _buildPartnerAppBar(context, appState, astro),
+      body: IndexedStack(index: _tabIdx, children: pages),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tabIdx,
-        onDestinationSelected: (i) => setState(() => _tabIdx = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.headset_mic_outlined),
-            selectedIcon: Icon(Icons.headset_mic),
-            label: 'Desk',
+        backgroundColor: Colors.white,
+        indicatorColor: const Color(0xFFFFEFEA),
+        onDestinationSelected: _switchTab,
+        destinations: [
+          const NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home, color: Color(0xFFD94A3D)),
+            label: 'Home',
           ),
           NavigationDestination(
-            icon: Icon(Icons.payments_outlined),
-            selectedIcon: Icon(Icons.payments),
-            label: 'Earnings',
+            icon: Badge(
+              isLabelVisible: appState.incomingChats.isNotEmpty,
+              label: Text('${appState.incomingChats.length}'),
+              child: const Icon(Icons.shopping_bag_outlined),
+            ),
+            selectedIcon: const Icon(Icons.shopping_bag, color: Color(0xFFD94A3D)),
+            label: 'Orders',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.account_balance_wallet_outlined),
+            selectedIcon: Icon(Icons.account_balance_wallet, color: Color(0xFFD94A3D)),
+            label: 'Wallet',
           ),
           NavigationDestination(
-            icon: Icon(Icons.verified_user_outlined),
-            selectedIcon: Icon(Icons.verified_user),
-            label: 'Profile & KYC',
+            icon: Badge(
+              isLabelVisible: appState.unreadNoticeCount > 0,
+              label: Text('${appState.unreadNoticeCount}'),
+              child: const Icon(Icons.notifications_none),
+            ),
+            selectedIcon: const Icon(Icons.notifications, color: Color(0xFFD94A3D)),
+            label: 'Notice',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person, color: Color(0xFFD94A3D)),
+            label: 'Profile',
           ),
         ],
       ),
     );
   }
 
-  Widget _buildDeskTab(BuildContext context, AppState appState, Astrologer astro) {
-    final requests = appState.incomingChats;
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        // Live Status Switcher Card
-        Card(
-          color: const Color(0xFF1A1A2E),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
+  PreferredSizeWidget _buildPartnerAppBar(
+    BuildContext context,
+    AppState appState,
+    Astrologer astro,
+  ) {
+    final isOnline = astro.isAnyChannelOnline;
+    return AppBar(
+      backgroundColor: Colors.white,
+      foregroundColor: const Color(0xFF0F172A),
+      elevation: 0.5,
+      titleSpacing: 12,
+      title: Row(
+        children: [
+          InkWell(
+            onTap: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  duration: Duration(seconds: 1),
+                  content: Text('Synced live partner status with Astro With You.'),
+                ),
+              );
+            },
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              padding: const EdgeInsets.all(7),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.sync, size: 18, color: Color(0xFF0F172A)),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Your Availability Status',
-                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                    Flexible(
+                      child: Text(
+                        astro.name.split(' ').first,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF0F172A),
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                    Text(
-                      '₹${astro.ratePerMin.toStringAsFixed(0)}/min',
-                      style: const TextStyle(
-                        color: Color(0xFFF4B400),
-                        fontWeight: FontWeight.bold,
+                    const SizedBox(width: 6),
+                    Container(
+                      width: 10,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: isOnline ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
+                        shape: BoxShape.circle,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  children: AstrologerStatus.values.map((s) {
-                    final active = astro.status == s;
-                    final color = s == AstrologerStatus.online
-                        ? Colors.green
-                        : s == AstrologerStatus.busy
-                            ? Colors.orange
-                            : Colors.grey;
-                    return Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: FilledButton(
-                          onPressed: () => appState.updateAstrologerStatus(astro.id, s),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: active ? color : Colors.white12,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                          ),
-                          child: Text(
-                            s.name[0].toUpperCase() + s.name.substring(1),
-                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => LiveRoomScreen(
-                            session: LiveSessionItem(
-                              id: 'live_host_${astro.id}',
-                              title: 'Live Q&A with ${astro.name}',
-                              host: astro,
-                              initialViewers: 42,
-                              topicTag: astro.specialties.isNotEmpty ? astro.specialties.first : 'Vedic',
-                              streamProvider: 'agora',
-                            ),
-                            onOpenWallet: () {},
-                            isBroadcaster: true,
-                          ),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.live_tv, color: Color(0xFFF4B400)),
-                    label: const Text(
-                      'Start One-to-Many Live Broadcast',
-                      style: TextStyle(color: Colors.white),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: Color(0xFFF4B400)),
-                    ),
-                  ),
+                Text(
+                  'ID: ${astro.partnerCode}',
+                  style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
                 ),
               ],
             ),
           ),
-        ),
-        const SizedBox(height: 18),
-
-        Text(
-          'Incoming Chat Queue (${requests.length})',
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 10),
-        if (requests.isEmpty)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                'No pending chat requests right now. Stay Online to receive user consultations.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.grey.shade600),
+        ],
+      ),
+      actions: [
+        IconButton(
+          tooltip: 'Switch Language (${astro.preferredUiLanguage})',
+          icon: const Icon(Icons.translate_outlined, size: 21),
+          onPressed: () {
+            appState.togglePartnerUiLanguage(astro.id);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                duration: const Duration(seconds: 1),
+                content: Text(
+                  'Language set to ${astro.preferredUiLanguage == "English" ? "Hindi" : "English"}',
+                ),
               ),
+            );
+          },
+        ),
+        IconButton(
+          tooltip: 'Notices',
+          icon: const Icon(Icons.notifications_none, size: 22),
+          onPressed: () => _switchTab(3),
+        ),
+        IconButton(
+          tooltip: 'Settings',
+          icon: const Icon(Icons.settings_outlined, size: 21),
+          onPressed: () => _openSettingsSheet(context, appState, astro),
+        ),
+        IconButton(
+          tooltip: 'Partner Support',
+          icon: const Icon(Icons.support_agent_outlined, size: 22),
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const PartnerSupportScreen(title: 'Partner Support'),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  // ============================================================================
+  // TAB 1: ASTROLOGER PARTNER HOME DASHBOARD
+  // ============================================================================
+  Widget _buildHomeTab(BuildContext context, AppState appState, Astrologer astro) {
+    final targetMins = 480; // 8 hours online target
+    final completedMins = astro.performance.availMinsToday;
+    final remainingHours = ((targetMins - completedMins).clamp(0, targetMins) / 60);
+    final progressRatio = (completedMins / targetMins).clamp(0.0, 1.0);
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+      children: [
+        // 1. CONSULTATION CHANNELS CARD (Chat / Call / Video Call + Rates + Timestamps)
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFF86EFAC), width: 1.3),
+          ),
+          child: Column(
+            children: [
+              _channelToggleRow(
+                label: 'Chat',
+                rate: astro.ratePerMin,
+                value: astro.chatEnabled,
+                stamp: astro.chatLastChanged,
+                onChanged: (v) =>
+                    appState.toggleAstrologerChannel(astro.id, SessionChannel.chat, v),
+              ),
+              const Divider(height: 12),
+              _channelToggleRow(
+                label: 'Call',
+                rate: astro.callRatePerMin,
+                value: astro.callEnabled,
+                stamp: astro.callLastChanged,
+                onChanged: (v) =>
+                    appState.toggleAstrologerChannel(astro.id, SessionChannel.call, v),
+              ),
+              const Divider(height: 12),
+              _channelToggleRow(
+                label: 'Video Call',
+                rate: astro.videoRatePerMin,
+                value: astro.videoCallEnabled,
+                stamp: astro.videoLastChanged,
+                onChanged: (v) =>
+                    appState.toggleAstrologerChannel(astro.id, SessionChannel.videoCall, v),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // 2. PO@5 SPECIAL OFFER CARD
+        Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFFDF0),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFEAB308), width: 1.1),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              Container(
+                width: double.infinity,
+                color: const Color(0xFFFEF08A),
+                padding: const EdgeInsets.symmetric(vertical: 7),
+                child: const Text(
+                  'Special offer to attract new users!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                    color: Color(0xFF1E293B),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'PO@5 - Paid Users',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Users get 5 sessions at ₹5/min. Astrologer gets up to ₹2.5/min. You may receive PO@5 calls or chats even if your button is disabled.',
+                            style: TextStyle(
+                                fontSize: 11.5, color: Colors.grey.shade700, height: 1.35),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    InkWell(
+                      onTap: () =>
+                          appState.togglePo5Offer(astro.id, !astro.po5OfferEnabled),
+                      borderRadius: BorderRadius.circular(20),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: Colors.grey.shade300),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              astro.po5OfferEnabled ? 'On' : 'Off',
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 12),
+                            ),
+                            const SizedBox(width: 6),
+                            Container(
+                              width: 14,
+                              height: 14,
+                              decoration: BoxDecoration(
+                                color: astro.po5OfferEnabled
+                                    ? const Color(0xFFFACC15)
+                                    : Colors.grey.shade400,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // 3. QUICK DND CARD
+        _whiteCard(
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.notifications_off_outlined,
+                    color: Color(0xFF475569)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Text('Quick DND',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                        const SizedBox(width: 6),
+                        GestureDetector(
+                          onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Quick DND pauses all incoming calls/chats and marks your marketplace status as Busy.',
+                              ),
+                            ),
+                          ),
+                          child: const Icon(Icons.info, size: 17, color: Color(0xFF0284C7)),
+                        ),
+                      ],
+                    ),
+                    Text('Pause emergency sessions.',
+                        style: TextStyle(fontSize: 12.5, color: Colors.grey.shade600)),
+                  ],
+                ),
+              ),
+              Switch(
+                value: astro.quickDndEnabled,
+                activeThumbColor: const Color(0xFFDC2626),
+                onChanged: (v) => appState.toggleQuickDnd(astro.id, v),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // 4. MY REST TIME CARD
+        InkWell(
+          onTap: () => _openRestTimeEditor(context, appState, astro),
+          borderRadius: BorderRadius.circular(14),
+          child: _whiteCard(
+            borderColor: const Color(0xFFFECACA),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF1F2),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.nightlight_round, color: Color(0xFFF472B6)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('My Rest Time',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Rest Time: ${astro.restStartTime} - ${astro.restEndTime}',
+                        style: TextStyle(fontSize: 12.5, color: Colors.grey.shade600),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right, color: Color(0xFF334155)),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // 5. MONTHLY EARNING ACKNOWLEDGMENT + VIEW INVOICE CARD
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFFCA5A5)),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${astro.monthlyEarningLabel} - ₹${astro.monthlyEarningAmount.toStringAsFixed(1)}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            astro.monthlyEarningAcknowledged
+                                ? 'Acknowledged • Queued with Admin for payout'
+                                : 'Acknowledge for payout process',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: astro.monthlyEarningAcknowledged
+                                  ? Colors.green.shade700
+                                  : Colors.grey.shade600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton(
+                      onPressed: astro.monthlyEarningAcknowledged
+                          ? null
+                          : () {
+                              appState.acknowledgeMonthlyEarning(astro.id);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                      'Monthly earning acknowledged & sent to Admin Finance!'),
+                                  backgroundColor: Colors.green,
+                                ),
+                              );
+                            },
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(
+                          color: astro.monthlyEarningAcknowledged
+                              ? Colors.green
+                              : const Color(0xFFFCA5A5),
+                        ),
+                        foregroundColor: astro.monthlyEarningAcknowledged
+                            ? Colors.green
+                            : const Color(0xFF0F172A),
+                      ),
+                      child: Text(astro.monthlyEarningAcknowledged ? 'Done' : 'Acknowledge'),
+                    ),
+                  ],
+                ),
+              ),
+              InkWell(
+                onTap: () => _openInvoiceSheet(context, astro),
+                child: Container(
+                  width: double.infinity,
+                  color: const Color(0xFFF1F5F9),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'View Invoice',
+                        style: TextStyle(
+                          color: Color(0xFFD94A3D),
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                      Icon(Icons.chevron_right, size: 18, color: Color(0xFFD94A3D)),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // 6. VIDEO INTRODUCTION CARD (New Badge)
+        _whiteCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Introduction',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF3B82F6),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Text('New',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFCE7F3),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.play_arrow_rounded,
+                        color: Color(0xFFBE185D), size: 28),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Video introduction',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                        Text(
+                          astro.videoIntroName != null
+                              ? 'Uploaded: ${astro.videoIntroName}'
+                              : 'Shows at the top of your profile.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: astro.videoIntroName != null
+                                ? Colors.green.shade700
+                                : Colors.grey.shade600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  FilledButton(
+                    onPressed: () => _pickVideoIntroduction(context, appState, astro),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFFEF8B80),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                    ),
+                    child: Text(astro.videoIntroName != null ? 'Update' : 'Add'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // 7. TODAY'S PROGRESS CARD + CHECK PERFORMANCE
+        _whiteCard(
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text("Today's Progress",
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Only ${remainingHours.toStringAsFixed(1)} hours left to complete your 8 hours online target.',
+                      style: TextStyle(
+                          fontSize: 12.5, color: Colors.grey.shade700, height: 1.35),
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                PerformanceDashboardScreen(astrologer: astro),
+                          ),
+                        );
+                      },
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Color(0xFFFCA5A5)),
+                        foregroundColor: const Color(0xFF0F172A),
+                      ),
+                      child: const Text('Check Performance'),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 14),
+              SizedBox(
+                width: 96,
+                height: 96,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    CircularProgressIndicator(
+                      value: progressRatio,
+                      strokeWidth: 7,
+                      backgroundColor: Colors.grey.shade200,
+                      color: const Color(0xFF16A34A),
+                    ),
+                    Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '${completedMins}m',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                              color: Color(0xFFD94A3D),
+                            ),
+                          ),
+                          Text(
+                            completedMins == 0 ? "Let's Start" : 'Online',
+                            style: TextStyle(fontSize: 10.5, color: Colors.grey.shade700),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // 8. START PAID SESSION WITH USERS (Horizontal Carousel)
+        _whiteCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Start Paid Session with Users',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                  TextButton(
+                    onPressed: () => _switchTab(1),
+                    child: const Text('View All'),
+                  ),
+                ],
+              ),
+              SizedBox(
+                height: 146,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: appState.paidLeads.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 10),
+                  itemBuilder: (_, idx) {
+                    final lead = appState.paidLeads[idx];
+                    return Container(
+                      width: 264,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.grey.shade200),
+                      ),
+                      child: Column(
+                        children: [
+                          Row(
+                            children: [
+                              CircleAvatar(
+                                radius: 22,
+                                backgroundColor: Color(lead.avatarColor),
+                                child: Text(lead.initials,
+                                    style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.bold)),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(lead.userName,
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.bold, fontSize: 14.5)),
+                                    Text(lead.spentBadge,
+                                        style: TextStyle(
+                                            fontSize: 12, color: Colors.grey.shade700)),
+                                  ],
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: Colors.grey.shade300),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.access_time, size: 12),
+                                    const SizedBox(width: 3),
+                                    Text('${lead.availableMinutes} min',
+                                        style: const TextStyle(fontSize: 11)),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const Spacer(),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => CallSessionScreen(
+                                          astrologer: astro,
+                                          peerName: lead.userName,
+                                          channel: SessionChannel.call,
+                                          effectiveRatePerMin: astro.callRatePerMin,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  icon: const Icon(Icons.call, size: 15),
+                                  label: const Text('Call Now',
+                                      style: TextStyle(fontSize: 12)),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: const Color(0xFF15803D),
+                                    side: const BorderSide(color: Color(0xFF86EFAC)),
+                                    padding: const EdgeInsets.symmetric(vertical: 8),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => ChatScreen(
+                                          astrologer: astro,
+                                          isFreeTrial: false,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  icon: const Icon(Icons.chat_bubble_outline, size: 15),
+                                  label: const Text('Chat Now',
+                                      style: TextStyle(fontSize: 12)),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: const Color(0xFF15803D),
+                                    side: const BorderSide(color: Color(0xFF86EFAC)),
+                                    padding: const EdgeInsets.symmetric(vertical: 8),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // 9. BRING YOUR LOYAL USERS BACK
+        InkWell(
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const LoyalUsersScreen()),
+            );
+          },
+          borderRadius: BorderRadius.circular(14),
+          child: _whiteCard(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.forum_outlined, size: 19),
+                          SizedBox(width: 8),
+                          Text('Bring your Loyal Users Back',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 15)),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        "List of your loyal users who haven't spoken to you in a while",
+                        style: TextStyle(fontSize: 12.5, color: Colors.grey.shade600),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // 10. 14-ITEM FEATURE SHORTCUT GRID (3 Columns matching screenshot)
+        GridView.count(
+          crossAxisCount: 3,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 10,
+          childAspectRatio: 0.94,
+          children: [
+            _gridTile(
+              label: 'Call',
+              icon: Icons.call_outlined,
+              circleBg: const Color(0xFFD9F3EA),
+              onTap: () {
+                setState(() => _orderFilter = 'Call');
+                _switchTab(1);
+              },
+            ),
+            _gridTile(
+              label: 'Chat',
+              icon: Icons.chat_bubble_outline,
+              circleBg: const Color(0xFFF3DDD9),
+              onTap: () {
+                setState(() => _orderFilter = 'Chat');
+                _switchTab(1);
+              },
+            ),
+            _gridTile(
+              label: 'Astromall',
+              icon: Icons.shopping_bag_outlined,
+              circleBg: const Color(0xFFE4E2FA),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => AstromallPartnerScreen(astrologer: astro)),
+              ),
+            ),
+            _gridTile(
+              label: 'Waitlist',
+              icon: Icons.receipt_long_outlined,
+              circleBg: const Color(0xFFE7ECF2),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => WaitlistScreen(astrologer: astro)),
+              ),
+            ),
+            _gridTile(
+              label: 'Go Live',
+              icon: Icons.live_tv_outlined,
+              circleBg: const Color(0xFFFCE2DC),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => LiveRoomScreen(
+                      session: LiveSessionItem(
+                        id: 'live_host_${astro.id}',
+                        title: 'Live Q&A with ${astro.name}',
+                        host: astro,
+                        initialViewers: 42,
+                        topicTag: astro.specialties.isNotEmpty
+                            ? astro.specialties.first
+                            : 'Vedic',
+                        streamProvider: 'agora',
+                      ),
+                      onOpenWallet: () => _switchTab(2),
+                      isBroadcaster: true,
+                    ),
+                  ),
+                );
+              },
+            ),
+            _gridTile(
+              label: 'Assistant\nChat',
+              icon: Icons.support_agent,
+              circleBg: const Color(0xFFD9F2E2),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const PartnerSupportScreen(
+                    title: 'Assistant Chat',
+                    isAssistantMode: true,
+                  ),
+                ),
+              ),
+            ),
+            _gridTile(
+              label: 'Suggested\nRemedies',
+              icon: Icons.volunteer_activism_outlined,
+              circleBg: const Color(0xFFFAF3C8),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => SuggestedRemediesScreen(astrologer: astro)),
+              ),
+            ),
+            _gridTile(
+              label: 'My\nCommunity',
+              icon: Icons.groups_outlined,
+              circleBg: const Color(0xFFDDF3E4),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => MyCommunityScreen(astrologer: astro)),
+              ),
+            ),
+            _gridTile(
+              label: 'Offers',
+              icon: Icons.card_giftcard_outlined,
+              circleBg: const Color(0xFFFCE4DC),
+              onTap: () => _openOffersDialog(context, appState, astro),
+            ),
+            _gridTile(
+              label: 'My Reviews',
+              icon: Icons.star_border_rounded,
+              circleBg: const Color(0xFFE3F5DF),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const MyReviewsScreen()),
+              ),
+            ),
+            _gridTile(
+              label: 'Wallet',
+              icon: Icons.account_balance_wallet_outlined,
+              circleBg: const Color(0xFFDDF5E4),
+              onTap: () => _switchTab(2),
+            ),
+            _gridTile(
+              label: 'Settings',
+              icon: Icons.settings_outlined,
+              circleBg: const Color(0xFFFCE6E2),
+              onTap: () => _openSettingsSheet(context, appState, astro),
+            ),
+            _gridTile(
+              label: 'Support',
+              icon: Icons.headset_mic_outlined,
+              circleBg: const Color(0xFFDFEEFD),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const PartnerSupportScreen(title: 'Partner Support'),
+                ),
+              ),
+            ),
+            _gridTile(
+              label: 'Profile',
+              icon: Icons.account_circle_outlined,
+              circleBg: const Color(0xFFFADCEB),
+              onTap: () => _switchTab(4),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+
+        // 11. AUTO BOOST YOUR PROFILE
+        _whiteCard(
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Auto Boost your profile',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15.5)),
+                  Row(
+                    children: [
+                      const Icon(Icons.history, size: 20, color: Color(0xFF475569)),
+                      const SizedBox(width: 8),
+                      GestureDetector(
+                        onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Auto Boost ranks your profile at the top of the Customer Consult Marketplace.',
+                            ),
+                          ),
+                        ),
+                        child: const Icon(Icons.info_outline,
+                            size: 20, color: Color(0xFF475569)),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const Divider(height: 20),
+              Row(
+                children: [
+                  const CircleAvatar(
+                    radius: 18,
+                    backgroundColor: Color(0xFFF1F5F9),
+                    child: Icon(Icons.chat_bubble_outline,
+                        size: 18, color: Color(0xFF334155)),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text('Chat',
+                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
+                  ),
+                  Switch(
+                    value: astro.autoBoostChat,
+                    activeThumbColor: const Color(0xFF16A34A),
+                    onChanged: (v) => appState.toggleAutoBoost(astro.id, chat: v),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  const CircleAvatar(
+                    radius: 18,
+                    backgroundColor: Color(0xFFF1F5F9),
+                    child: Icon(Icons.call_outlined, size: 18, color: Color(0xFF334155)),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text('Call',
+                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
+                  ),
+                  Switch(
+                    value: astro.autoBoostCall,
+                    activeThumbColor: const Color(0xFF16A34A),
+                    onChanged: (v) => appState.toggleAutoBoost(astro.id, call: v),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // 12. FEEDBACK TO THE CEO OFFICE!
+        InkWell(
+          onTap: () => _openCeoFeedbackDialog(context, appState, astro),
+          borderRadius: BorderRadius.circular(14),
+          child: _whiteCard(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.forum_outlined, size: 19),
+                          SizedBox(width: 8),
+                          Text('Feedback to the CEO Office!',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 15)),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Please share your honest feedback to help us improve',
+                        style: TextStyle(fontSize: 12.5, color: Colors.grey.shade600),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // 13. TRAINING VIDEOS CAROUSEL
+        _whiteCard(
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(Icons.play_circle_outline,
+                          color: Color(0xFFD94A3D), size: 22),
+                      SizedBox(width: 8),
+                      Text('Training Videos',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15.5)),
+                    ],
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const TrainingVideosScreen()),
+                    ),
+                    child: const Text('View All',
+                        style: TextStyle(color: Color(0xFFD94A3D))),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 132,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: MockData.trainingModules.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 10),
+                  itemBuilder: (_, idx) {
+                    final m = MockData.trainingModules[idx];
+                    return InkWell(
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => TrainingVideosScreen(initialModule: m)),
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                      child: SizedBox(
+                        width: 130,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              height: 76,
+                              width: 130,
+                              decoration: BoxDecoration(
+                                color: Color(m.tintColor),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Icon(Icons.ondemand_video_rounded,
+                                  size: 30, color: Color(0xFF0F172A)),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              m.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 12),
+                            ),
+                            Text('${m.videoCount} videos',
+                                style: TextStyle(
+                                    fontSize: 11, color: Colors.grey.shade600)),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ============================================================================
+  // TAB 2: ORDERS (Incoming Queue + Completed History)
+  // ============================================================================
+  Widget _buildOrdersTab(BuildContext context, AppState appState, Astrologer astro) {
+    final incoming = appState.incomingChats;
+    final history = appState.orderHistory.where((o) {
+      if (_orderFilter == 'All') return true;
+      if (_orderFilter == 'Chat') return o.channel == SessionChannel.chat;
+      if (_orderFilter == 'Call') return o.channel == SessionChannel.call;
+      return o.channel == SessionChannel.videoCall;
+    }).toList();
+
+    return ListView(
+      padding: const EdgeInsets.all(14),
+      children: [
+        Text('Incoming Requests (${incoming.length})',
+            style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        if (incoming.isEmpty)
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(18),
+              child: Text('No pending consultation requests right now.'),
             ),
           )
         else
-          ...requests.map(
-            (req) => Card(
-              margin: const EdgeInsets.only(bottom: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          ...incoming.map((req) {
+            final isCall = req.channel != SessionChannel.chat;
+            return Card(
+              margin: const EdgeInsets.only(bottom: 10),
               child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Column(
@@ -228,34 +1266,36 @@ class _AstrologerShellState extends State<AstrologerShell> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          req.customerName,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                        ),
+                        Text(req.customerName,
+                            style: const TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 15)),
                         Chip(
                           label: Text(
-                            req.isFreeTrial ? 'Free Trial' : '₹${astro.ratePerMin.toStringAsFixed(0)}/min',
+                            req.isPo5
+                                ? 'PO@5 • ₹5/min'
+                                : req.isFreeTrial
+                                    ? 'Free Trial'
+                                    : '₹${req.ratePerMin.toStringAsFixed(0)}/min',
                             style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
                           ),
                           backgroundColor: const Color(0xFFFFF8E1),
                         ),
                       ],
                     ),
-                    Text(
-                      'Kundli: ${req.birthSummary}',
-                      style: TextStyle(fontSize: 12, color: Colors.indigo.shade700),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '"${req.questionPreview}"',
-                      style: TextStyle(fontSize: 13, color: Colors.grey.shade800),
-                    ),
-                    const SizedBox(height: 12),
+                    Text('Kundli: ${req.birthSummary}',
+                        style: const TextStyle(fontSize: 12, color: Colors.indigo)),
+                    const SizedBox(height: 4),
+                    Text('"${req.questionPreview}"', style: const TextStyle(fontSize: 13)),
+                    const SizedBox(height: 10),
                     Row(
                       children: [
                         Expanded(
                           child: OutlinedButton(
-                            onPressed: () => appState.dismissIncomingChat(req.id),
+                            onPressed: () => appState.dismissIncomingChat(
+                              req.id,
+                              declined: true,
+                              astroId: astro.id,
+                            ),
                             child: const Text('Decline'),
                           ),
                         ),
@@ -264,18 +1304,33 @@ class _AstrologerShellState extends State<AstrologerShell> {
                           child: FilledButton(
                             onPressed: () {
                               appState.dismissIncomingChat(req.id);
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => ChatScreen(
-                                    astrologer: astro,
-                                    isFreeTrial: req.isFreeTrial,
+                              if (isCall) {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => CallSessionScreen(
+                                      astrologer: astro,
+                                      peerName: req.customerName,
+                                      channel: req.channel,
+                                      effectiveRatePerMin: req.ratePerMin,
+                                      isPo5: req.isPo5,
+                                    ),
                                   ),
-                                ),
-                              );
+                                );
+                              } else {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => ChatScreen(
+                                      astrologer: astro,
+                                      isFreeTrial: req.isFreeTrial,
+                                    ),
+                                  ),
+                                );
+                              }
                             },
                             style: FilledButton.styleFrom(backgroundColor: Colors.green),
-                            child: const Text('Accept Chat'),
+                            child: Text(isCall ? 'Accept Call' : 'Accept Chat'),
                           ),
                         ),
                       ],
@@ -283,13 +1338,63 @@ class _AstrologerShellState extends State<AstrologerShell> {
                   ],
                 ),
               ),
+            );
+          }),
+        const SizedBox(height: 16),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text('Order History',
+                style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold)),
+            Wrap(
+              spacing: 6,
+              children: ['All', 'Chat', 'Call', 'Video'].map((f) {
+                return ChoiceChip(
+                  label: Text(f, style: const TextStyle(fontSize: 11)),
+                  selected: _orderFilter == f,
+                  selectedColor: const Color(0xFFF4C44E),
+                  onSelected: (_) => setState(() => _orderFilter = f),
+                );
+              }).toList(),
             ),
-          ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        ...history.map((o) {
+          final icon = switch (o.channel) {
+            SessionChannel.chat => Icons.chat_bubble_outline,
+            SessionChannel.call => Icons.call_outlined,
+            SessionChannel.videoCall => Icons.videocam_outlined,
+          };
+          return Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: ListTile(
+              leading: CircleAvatar(
+                backgroundColor: const Color(0xFFEEF2FF),
+                child: Icon(icon, color: const Color(0xFF0F172A), size: 19),
+              ),
+              title: Text('${o.customerName} • ${o.durationMins} mins',
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+              subtitle: Text(
+                '${DateFormat('dd MMM, hh:mm a').format(o.completedAt)} • Gross ₹${o.totalAmount.toStringAsFixed(0)}',
+                style: const TextStyle(fontSize: 11.5),
+              ),
+              trailing: Text(
+                '+₹${o.partnerEarning.toStringAsFixed(0)}',
+                style: const TextStyle(
+                    fontWeight: FontWeight.bold, color: Colors.green, fontSize: 14.5),
+              ),
+            ),
+          );
+        }),
       ],
     );
   }
 
-  Widget _buildEarningsTab(BuildContext context, AppState appState, Astrologer astro) {
+  // ============================================================================
+  // TAB 3: WALLET / EARNINGS
+  // ============================================================================
+  Widget _buildWalletTab(BuildContext context, AppState appState, Astrologer astro) {
     final myPayouts = appState.payoutRequests
         .where((p) => p.astrologerEmail.toLowerCase() == astro.email.toLowerCase())
         .toList();
@@ -301,7 +1406,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFF1A1A2E), Color(0xFF2D2D5A)],
+              colors: [Color(0xFF0F172A), Color(0xFF1E2952)],
             ),
             borderRadius: BorderRadius.circular(18),
           ),
@@ -314,14 +1419,14 @@ class _AstrologerShellState extends State<AstrologerShell> {
               Text(
                 '₹${astro.walletEarnings.toStringAsFixed(2)}',
                 style: const TextStyle(
-                  color: Color(0xFFF4B400),
+                  color: Color(0xFFF4C44E),
                   fontSize: 32,
                   fontWeight: FontWeight.bold,
                 ),
               ),
               const SizedBox(height: 6),
               Text(
-                'Your Rate: ₹${astro.ratePerMin.toStringAsFixed(0)}/min  •  Platform Cut: ${astro.commissionPercent.toStringAsFixed(0)}%  •  You Keep: ${(100 - astro.commissionPercent).toStringAsFixed(0)}%',
+                'Chat/Call: ₹${astro.ratePerMin.toStringAsFixed(0)}/min • Platform Cut: ${astro.commissionPercent.toStringAsFixed(0)}% • You Keep: ${(100 - astro.commissionPercent).toStringAsFixed(0)}%',
                 style: const TextStyle(color: Colors.white70, fontSize: 11.5),
               ),
               const SizedBox(height: 14),
@@ -329,7 +1434,8 @@ class _AstrologerShellState extends State<AstrologerShell> {
                 onPressed: astro.walletEarnings < 500
                     ? null
                     : () {
-                        final amount = astro.walletEarnings >= 1000 ? 1000.0 : astro.walletEarnings;
+                        final amount =
+                            astro.walletEarnings >= 1000 ? 1000.0 : astro.walletEarnings;
                         appState.requestAstrologerPayout(
                           astrologer: astro,
                           amount: amount,
@@ -338,8 +1444,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
-                              'Payout request of ₹${amount.toStringAsFixed(0)} sent to Admin!',
-                            ),
+                                'Payout request of ₹${amount.toStringAsFixed(0)} sent to Admin!'),
                             backgroundColor: Colors.green,
                           ),
                         );
@@ -347,8 +1452,8 @@ class _AstrologerShellState extends State<AstrologerShell> {
                 icon: const Icon(Icons.account_balance),
                 label: const Text('Request ₹1,000 Bank/UPI Payout'),
                 style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFFF4B400),
-                  foregroundColor: const Color(0xFF1A1A2E),
+                  backgroundColor: const Color(0xFFE5B23E),
+                  foregroundColor: const Color(0xFF0F172A),
                 ),
               ),
             ],
@@ -388,7 +1493,55 @@ class _AstrologerShellState extends State<AstrologerShell> {
     );
   }
 
-  Widget _buildProfileKycTab(BuildContext context, AppState appState, Astrologer astro) {
+  // ============================================================================
+  // TAB 4: NOTICE (Platform & Admin Announcements)
+  // ============================================================================
+  Widget _buildNoticeTab(BuildContext context, AppState appState) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text('Partner Notices',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            TextButton(
+              onPressed: appState.markAllNoticesRead,
+              child: const Text('Mark All Read'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        ...appState.notices.map(
+          (n) => Card(
+            margin: const EdgeInsets.only(bottom: 10),
+            color: n.isRead ? Colors.white : const Color(0xFFFFFBF0),
+            child: ListTile(
+              leading: CircleAvatar(
+                backgroundColor: const Color(0xFF0F172A),
+                child: Text(
+                  n.tag.substring(0, 1),
+                  style: const TextStyle(color: Color(0xFFF4C44E)),
+                ),
+              ),
+              title: Text(n.title,
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+              subtitle: Text(
+                '${n.body}\n${DateFormat('dd MMM, hh:mm a').format(n.createdAt)}',
+                style: const TextStyle(fontSize: 12),
+              ),
+              isThreeLine: true,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ============================================================================
+  // TAB 5: PROFILE & KYC
+  // ============================================================================
+  Widget _buildProfileTab(BuildContext context, AppState appState, Astrologer astro) {
     final kyc = appState.currentAstrologerKyc;
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -399,9 +1552,29 @@ class _AstrologerShellState extends State<AstrologerShell> {
               backgroundColor: Colors.green,
               child: Icon(Icons.verified, color: Colors.white),
             ),
-            title: const Text('KYC & Documents Verified',
-                style: TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Text('Approved Rate: ₹${astro.ratePerMin.toStringAsFixed(0)}/min'),
+            title: Text('${astro.name} (ID: ${astro.partnerCode})',
+                style: const TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text(
+              'KYC Verified • Tier: ${astro.performance.currentTier}\nChat ₹${astro.ratePerMin.toStringAsFixed(0)}/m • Call ₹${astro.callRatePerMin.toStringAsFixed(0)}/m • Video ₹${astro.videoRatePerMin.toStringAsFixed(0)}/m',
+            ),
+            isThreeLine: true,
+          ),
+        ),
+        const SizedBox(height: 10),
+        FilledButton.icon(
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                  builder: (_) => PerformanceDashboardScreen(astrologer: astro)),
+            );
+          },
+          icon: const Icon(Icons.insights),
+          label: const Text('Open Full Performance Dashboard & Earn Tags'),
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xFF0F172A),
+            foregroundColor: const Color(0xFFF4C44E),
+            padding: const EdgeInsets.symmetric(vertical: 14),
           ),
         ),
         const SizedBox(height: 12),
@@ -411,11 +1584,9 @@ class _AstrologerShellState extends State<AstrologerShell> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Partner Profile',
+                const Text('Partner Credentials',
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                 const Divider(),
-                Text('Name: ${astro.name}'),
-                const SizedBox(height: 4),
                 Text('Email: ${astro.email}'),
                 const SizedBox(height: 4),
                 Text('Specialties: ${astro.specialties.join(', ')}'),
@@ -423,9 +1594,15 @@ class _AstrologerShellState extends State<AstrologerShell> {
                 Text('Languages: ${astro.languages.join(', ')}'),
                 const SizedBox(height: 4),
                 Text('Experience: ${astro.experienceYears} years'),
+                const SizedBox(height: 4),
+                Text('Rest Time: ${astro.restStartTime} – ${astro.restEndTime}'),
+                if (astro.videoIntroName != null) ...[
+                  const SizedBox(height: 4),
+                  Text('Video Intro: ${astro.videoIntroName}'),
+                ],
                 if (kyc != null) ...[
                   const Divider(height: 20),
-                  Text('Aadhaar: ${kyc.maskedAadhaar}'),
+                  Text('Govt ID: ${kyc.maskedGovtId}'),
                   Text('PAN: ${kyc.panNumber}'),
                   Text('IFSC: ${kyc.ifscCode}'),
                 ],
@@ -433,7 +1610,378 @@ class _AstrologerShellState extends State<AstrologerShell> {
             ),
           ),
         ),
+        const SizedBox(height: 14),
+        OutlinedButton.icon(
+          onPressed: appState.logout,
+          icon: const Icon(Icons.logout, color: Colors.red),
+          label: const Text('Switch Role / Logout',
+              style: TextStyle(color: Colors.red)),
+        ),
       ],
+    );
+  }
+
+  // ============================================================================
+  // HELPER WIDGETS & DIALOGS
+  // ============================================================================
+  Widget _whiteCard({required Widget child, Color? borderColor}) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: borderColor ?? Colors.grey.shade200),
+      ),
+      child: child,
+    );
+  }
+
+  Widget _channelToggleRow({
+    required String label,
+    required double rate,
+    required bool value,
+    required String stamp,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return Row(
+      children: [
+        Expanded(
+          flex: 4,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label,
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+              Text(
+                '₹${rate.toStringAsFixed(1)}/min',
+                style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
+              ),
+            ],
+          ),
+        ),
+        Switch(
+          value: value,
+          activeThumbColor: const Color(0xFF16A34A),
+          onChanged: onChanged,
+        ),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF3F4F6),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            stamp,
+            style: const TextStyle(fontSize: 11, color: Color(0xFF334155)),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _gridTile({
+    required String label,
+    required IconData icon,
+    required Color circleBg,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            CircleAvatar(
+              radius: 23,
+              backgroundColor: circleBg,
+              child: Icon(icon, color: const Color(0xFF1E293B), size: 22),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: Color(0xFF1E293B),
+                height: 1.15,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickVideoIntroduction(
+    BuildContext context,
+    AppState appState,
+    Astrologer astro,
+  ) async {
+    try {
+      final PlatformFile? file = await FilePicker.pickFile(type: FileType.video);
+      if (file == null) return;
+      appState.setVideoIntroduction(astro.id, file.name);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Video introduction added: ${file.name}')),
+      );
+    } catch (_) {
+      appState.setVideoIntroduction(astro.id, 'astro_intro_30sec.mp4');
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Demo Video Introduction attached to your profile!')),
+      );
+    }
+  }
+
+  void _openRestTimeEditor(
+    BuildContext context,
+    AppState appState,
+    Astrologer astro,
+  ) {
+    final startCtrl = TextEditingController(text: astro.restStartTime);
+    final endCtrl = TextEditingController(text: astro.restEndTime);
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Schedule My Rest Time'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Calls and chats are paused automatically during your daily rest window.',
+              style: TextStyle(fontSize: 12.5),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: startCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Start Time (e.g. 12:15 AM)',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: endCtrl,
+              decoration: const InputDecoration(
+                labelText: 'End Time (e.g. 07:00 AM)',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () {
+              appState.updateRestTime(
+                  astro.id, startCtrl.text.trim(), endCtrl.text.trim());
+              Navigator.pop(ctx);
+            },
+            child: const Text('Save Rest Time'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openInvoiceSheet(BuildContext context, Astrologer astro) {
+    final gross = astro.monthlyEarningAmount / (1 - astro.commissionPercent / 100);
+    final platformCut = gross - astro.monthlyEarningAmount;
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${astro.monthlyEarningLabel} — Partner Invoice',
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+            ),
+            Text('Partner: ${astro.name} (ID: ${astro.partnerCode})',
+                style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+            const Divider(height: 22),
+            _invRow('Gross Consultations Value', '₹${gross.toStringAsFixed(2)}'),
+            _invRow('Platform Service Fee (${astro.commissionPercent.toStringAsFixed(0)}%)',
+                '-₹${platformCut.toStringAsFixed(2)}'),
+            const Divider(height: 18),
+            _invRow('Net Payable to Partner',
+                '₹${astro.monthlyEarningAmount.toStringAsFixed(2)}',
+                bold: true),
+            const SizedBox(height: 12),
+            Text(
+              'Status: ${astro.monthlyEarningAcknowledged ? "Acknowledged — Sent to Admin Payout Queue" : "Awaiting Partner Acknowledgment"}',
+              style: const TextStyle(fontSize: 12.5, color: Colors.indigo),
+            ),
+            const SizedBox(height: 10),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _invRow(String k, String v, {bool bold = false}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(k,
+              style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: bold ? FontWeight.bold : FontWeight.normal)),
+          Text(v,
+              style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: bold ? FontWeight.bold : FontWeight.w600)),
+        ],
+      ),
+    );
+  }
+
+  void _openOffersDialog(
+    BuildContext context,
+    AppState appState,
+    Astrologer astro,
+  ) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Active Partner Offers'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'PO@5 Paid Users: ${astro.po5OfferEnabled ? "ENABLED" : "DISABLED"}',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Attract new paying seekers at ₹5/min (partner receives up to ₹2.5/min) and convert them into repeat Loyal Users at your full rate.',
+              style: TextStyle(fontSize: 12.5),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+          FilledButton(
+            onPressed: () {
+              appState.togglePo5Offer(astro.id, !astro.po5OfferEnabled);
+              Navigator.pop(ctx);
+            },
+            child: Text(astro.po5OfferEnabled ? 'Disable PO@5' : 'Enable PO@5'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openCeoFeedbackDialog(
+    BuildContext context,
+    AppState appState,
+    Astrologer astro,
+  ) {
+    final ctrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Feedback to the CEO Office'),
+        content: TextField(
+          controller: ctrl,
+          maxLines: 4,
+          decoration: const InputDecoration(
+            hintText: 'Share suggestions, payout feedback, or feature requests...',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () {
+              if (ctrl.text.trim().isEmpty) return;
+              appState.submitCeoFeedback(astro, ctrl.text);
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Feedback sent directly to Astro With You Admin / CEO Office!'),
+                  backgroundColor: Colors.green,
+                ),
+              );
+            },
+            child: const Text('Send Feedback'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openSettingsSheet(
+    BuildContext context,
+    AppState appState,
+    Astrologer astro,
+  ) {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Partner Settings',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.nightlight_round),
+              title: const Text('My Rest Time'),
+              subtitle: Text('${astro.restStartTime} - ${astro.restEndTime}'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _openRestTimeEditor(context, appState, astro);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.translate),
+              title: const Text('Display Language'),
+              subtitle: Text(astro.preferredUiLanguage),
+              onTap: () {
+                appState.togglePartnerUiLanguage(astro.id);
+                Navigator.pop(ctx);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.logout, color: Colors.red),
+              title: const Text('Switch Role / Logout',
+                  style: TextStyle(color: Colors.red)),
+              onTap: () {
+                Navigator.pop(ctx);
+                appState.logout();
+              },
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

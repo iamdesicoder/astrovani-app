@@ -71,8 +71,7 @@ create table if not exists public.astrologer_kyc_applications (
   requested_rate_per_min numeric(10,2) not null default 15.00,
 
   -- KYC Identity & Bank Payout Details
-  aadhaar_last4 text not null,
-  aadhaar_hash text, -- Never store raw unencrypted Aadhaar in logs
+  govt_id_masked text not null,
   pan_number text not null,
   bank_account_holder text not null,
   bank_account_number text not null,

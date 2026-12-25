@@ -330,7 +330,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    'Submit Aadhaar, PAN, Bank KYC, Profile Picture (Upload) & Live Verification Photo (Camera Capture) for Admin approval.',
+                                    'Submit Govt ID, PAN, Bank KYC, Profile Picture (Upload) & Live Verification Photo (Camera Capture) for Admin approval.',
                                     style: TextStyle(
                                         fontSize: 11.5, color: Colors.grey.shade800),
                                   ),

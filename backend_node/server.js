@@ -45,7 +45,7 @@ app.get('/health', (_req, res) => {
 
 app.post('/api/astrologer/register-kyc', (req, res) => {
   const payload = req.body;
-  if (!payload.fullName || !payload.email || !payload.panNumber || !payload.aadhaarLast4) {
+  if (!payload.fullName || !payload.email || !payload.panNumber || !payload.govtIdMasked) {
     return res.status(400).json({ error: 'Missing required KYC fields' });
   }
   const appRecord = {

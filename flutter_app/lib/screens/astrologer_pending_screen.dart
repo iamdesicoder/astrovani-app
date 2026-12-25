@@ -89,7 +89,7 @@ class AstrologerPendingScreen extends StatelessWidget {
                     const Divider(),
                     _row('Name', app.fullName),
                     _row('Email', app.email),
-                    _row('Aadhaar', app.maskedAadhaar),
+                    _row('Govt ID', app.maskedGovtId),
                     _row('PAN', app.panNumber),
                     _row('Bank IFSC', app.ifscCode),
                     _row('Requested Rate', '₹${app.requestedRatePerMin.toStringAsFixed(0)} / min'),

@@ -45,7 +45,7 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
   ];
 
   // Step 2: KYC & Bank Details
-  final _aadhaarCtrl = TextEditingController();
+  final _govtIdCtrl = TextEditingController();
   final _panCtrl = TextEditingController();
   final _bankHolderCtrl = TextEditingController();
   final _bankAccountCtrl = TextEditingController();
@@ -58,7 +58,7 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
 
   // Step 3B: Identity & Qualification Documents
   static const List<String> _requiredDocs = [
-    'Government ID (Aadhaar / Passport)',
+    'Government Photo ID (Passport / DL / Voter ID)',
     'PAN Card Copy',
     'Astrology Certificate / Degree',
   ];
@@ -80,7 +80,7 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
     _bioCtrl.dispose();
     _expCtrl.dispose();
     _rateCtrl.dispose();
-    _aadhaarCtrl.dispose();
+    _govtIdCtrl.dispose();
     _panCtrl.dispose();
     _bankHolderCtrl.dispose();
     _bankAccountCtrl.dispose();
@@ -222,7 +222,7 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
       _bioCtrl.text = 'Certified Vedic Astrologer & Vastu expert with 8 years consultation experience.';
       _expCtrl.text = '8';
       _rateCtrl.text = '18';
-      _aadhaarCtrl.text = '519283746501';
+      _govtIdCtrl.text = 'DL-042022004821';
       _panCtrl.text = 'BKMPM4821R';
       _bankHolderCtrl.text = _nameCtrl.text;
       _bankAccountCtrl.text = '50100294817263';
@@ -328,7 +328,7 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
       languages: _selectedLanguages.toList(),
       experienceYears: int.tryParse(_expCtrl.text.trim()) ?? 3,
       requestedRatePerMin: double.tryParse(_rateCtrl.text.trim()) ?? 15.0,
-      aadhaarNumber: _aadhaarCtrl.text.replaceAll(RegExp(r'\D'), ''),
+      govtIdNumber: _govtIdCtrl.text.trim().toUpperCase(),
       panNumber: _panCtrl.text.trim().toUpperCase(),
       bankHolderName: _bankHolderCtrl.text.trim(),
       bankAccountNumber: _bankAccountCtrl.text.trim(),
@@ -582,14 +582,12 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
                 ),
                 const SizedBox(height: 12),
                 TextField(
-                  controller: _aadhaarCtrl,
-                  keyboardType: TextInputType.number,
-                  maxLength: 12,
+                  controller: _govtIdCtrl,
+                  textCapitalization: TextCapitalization.characters,
                   decoration: const InputDecoration(
-                    labelText: '12-Digit Aadhaar Number *',
+                    labelText: 'Government Photo ID Number (Passport / DL / Voter ID) *',
                     border: OutlineInputBorder(),
                     isDense: true,
-                    counterText: '',
                   ),
                 ),
                 const SizedBox(height: 12),

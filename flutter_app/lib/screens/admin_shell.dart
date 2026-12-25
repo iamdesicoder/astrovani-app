@@ -171,7 +171,7 @@ class _AdminShellState extends State<AdminShell> {
               style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
             ),
             const Divider(height: 18),
-            _infoLine('Aadhaar (Masked)', app.maskedAadhaar),
+            _infoLine('Govt ID (Masked)', app.maskedGovtId),
             _infoLine('PAN Number', app.panNumber),
             _infoLine('Bank / IFSC', '${app.bankAccountNumber} (${app.ifscCode})'),
             if (app.upiId.isNotEmpty) _infoLine('UPI ID', app.upiId),
@@ -493,10 +493,29 @@ class _AdminShellState extends State<AdminShell> {
             ),
           ),
         ),
+        if (appState.ceoFeedbacks.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          Text('CEO Office Partner Feedback (\${appState.ceoFeedbacks.length})',
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          ...appState.ceoFeedbacks.map(
+            (fb) => Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: Color(0xFF0F172A),
+                  child: Icon(Icons.feedback_outlined, color: Color(0xFFF4C44E), size: 18),
+                ),
+                title: Text('\${fb.astrologerName} (ID: \${fb.partnerCode})',
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                subtitle: Text(fb.message, style: const TextStyle(fontSize: 12.5)),
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
-
 
   Widget _adminPhotoBox({
     required String title,

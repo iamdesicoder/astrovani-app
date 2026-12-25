@@ -1,4 +1,4 @@
-name: Build Astro With You Android APK
+name: Build Astro With You v5 Android APK
 
 on:
   push:
@@ -32,7 +32,6 @@ jobs:
           rm -rf build_workspace/lib
           cp -r flutter_app/lib build_workspace/lib
           cp -r flutter_app/assets build_workspace/assets
-          # Copy custom Astro With You golden zodiac launcher icons
           for density in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
             mkdir -p "build_workspace/android/app/src/main/res/$density"
             cp "flutter_app/android_icons/$density/ic_launcher.png" "build_workspace/android/app/src/main/res/$density/ic_launcher.png"
@@ -40,7 +39,6 @@ jobs:
           python3 - <<'EOF'
           import os
 
-          # 1. Inject Camera & Audio permissions + Official Brand Label
           manifest_path = "build_workspace/android/app/src/main/AndroidManifest.xml"
           with open(manifest_path, "r", encoding="utf-8") as f:
               txt = f.read()
@@ -60,7 +58,6 @@ jobs:
           with open(manifest_path, "w", encoding="utf-8") as f:
               f.write(txt)
 
-          # 2. Disable AGP release lint check to prevent LintDriver crash with CameraX
           kts_path = "build_workspace/android/app/build.gradle.kts"
           groovy_path = "build_workspace/android/app/build.gradle"
           if os.path.exists(kts_path):
@@ -89,10 +86,10 @@ jobs:
         working-directory: build_workspace
         run: |
           flutter build apk --release
-          cp build/app/outputs/flutter-apk/app-release.apk ../AstroWithYou-v4.apk
+          cp build/app/outputs/flutter-apk/app-release.apk ../AstroWithYou-v5.apk
 
       - name: Upload direct APK download
         uses: actions/upload-artifact@v7
         with:
-          path: AstroWithYou-v4.apk
+          path: AstroWithYou-v5.apk
           archive: false
