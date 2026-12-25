@@ -950,9 +950,9 @@ class _AstromallOrdersScreenState extends State<AstromallOrdersScreen> {
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10)),
                   ),
-                  child: const Text(
+                  child: Text(
                     AppStrings.t(context, 'my_astromall_listings'),
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                   ),
                 ),
               ),
