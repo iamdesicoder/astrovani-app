@@ -41,33 +41,54 @@ class _AstroWithYouAppState extends State<AstroWithYouApp> {
   Widget build(BuildContext context) {
     return AppStateScope(
       notifier: _appState,
-      child: MaterialApp(
-        title: AppConfig.appName,
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFFE5B23E),
-            primary: const Color(0xFF0F172A),
-          ),
-          appBarTheme: const AppBarTheme(
-            backgroundColor: Color(0xFF0F172A),
-            foregroundColor: Colors.white,
-            elevation: 0,
-          ),
-          scaffoldBackgroundColor: const Color(0xFFF8F7F4),
-        ),
-        home: Builder(
-          builder: (ctx) {
-            final state = AppStateScope.of(ctx);
-            if (!state.isLoggedIn) return const LoginScreen();
-            return switch (state.currentRole) {
-              UserRole.customer => const HomeShell(),
-              UserRole.astrologer => const AstrologerShell(),
-              UserRole.admin => const AdminShell(),
-            };
-          },
-        ),
+      child: AnimatedBuilder(
+        animation: _appState,
+        builder: (context, _) {
+          return MaterialApp(
+            title: AppConfig.appName,
+            debugShowCheckedModeBanner: false,
+            themeMode: _appState.isDarkMode ? ThemeMode.dark : ThemeMode.light,
+            theme: ThemeData(
+              useMaterial3: true,
+              brightness: Brightness.light,
+              colorScheme: ColorScheme.fromSeed(
+                seedColor: const Color(0xFFE5B23E),
+                primary: const Color(0xFF0F172A),
+              ),
+              appBarTheme: const AppBarTheme(
+                backgroundColor: Color(0xFF0F172A),
+                foregroundColor: Colors.white,
+                elevation: 0,
+              ),
+              scaffoldBackgroundColor: const Color(0xFFF8F7F4),
+            ),
+            darkTheme: ThemeData(
+              useMaterial3: true,
+              brightness: Brightness.dark,
+              colorScheme: ColorScheme.fromSeed(
+                seedColor: const Color(0xFFE5B23E),
+                brightness: Brightness.dark,
+              ),
+              appBarTheme: const AppBarTheme(
+                backgroundColor: Color(0xFF0F172A),
+                foregroundColor: Colors.white,
+                elevation: 0,
+              ),
+              scaffoldBackgroundColor: const Color(0xFF0B1120),
+            ),
+            home: Builder(
+              builder: (ctx) {
+                final state = AppStateScope.of(ctx);
+                if (!state.isLoggedIn) return const LoginScreen();
+                return switch (state.currentRole) {
+                  UserRole.customer => const HomeShell(),
+                  UserRole.astrologer => const AstrologerShell(),
+                  UserRole.admin => const AdminShell(),
+                };
+              },
+            ),
+          );
+        },
       ),
     );
   }

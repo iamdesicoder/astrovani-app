@@ -11,6 +11,8 @@ class AppState extends ChangeNotifier {
 
   double _walletBalance = 100.0;
   bool _freeChatAvailable = true;
+  String _appLanguageCode = 'en';
+  bool _isDarkMode = false;
 
   final List<Astrologer> _astrologers = List<Astrologer>.from(MockData.initialAstrologers);
   final List<AstrologerKycApplication> _kycApplications =
@@ -26,6 +28,8 @@ class AppState extends ChangeNotifier {
   final List<AstroReview> _reviews = List<AstroReview>.from(MockData.initialReviews);
   final List<PartnerNotice> _notices = List<PartnerNotice>.from(MockData.initialNotices);
   final List<OrderRecord> _orderHistory = List<OrderRecord>.from(MockData.initialOrderHistory);
+  final List<AstromallProduct> _astromallProducts =
+      List<AstromallProduct>.from(MockData.astromallProducts);
   final List<AstromallOrder> _astromallOrders =
       List<AstromallOrder>.from(MockData.initialAstromallOrders);
   final List<AssistantThread> _assistantThreads =
@@ -72,6 +76,8 @@ class AppState extends ChangeNotifier {
   String get userEmail => _userEmail;
   double get walletBalance => _walletBalance;
   bool get freeChatAvailable => _freeChatAvailable;
+  String get appLanguageCode => _appLanguageCode;
+  bool get isDarkMode => _isDarkMode;
 
   List<Astrologer> get astrologers => List.unmodifiable(_astrologers);
 
@@ -99,6 +105,9 @@ class AppState extends ChangeNotifier {
   List<AstroReview> get reviews => List.unmodifiable(_reviews);
   List<PartnerNotice> get notices => List.unmodifiable(_notices);
   List<OrderRecord> get orderHistory => List.unmodifiable(_orderHistory);
+  List<AstromallProduct> get astromallProducts => List.unmodifiable(_astromallProducts);
+  List<AstromallProduct> get activeAstromallProducts =>
+      _astromallProducts.where((p) => p.isActive).toList();
   List<AstromallOrder> get astromallOrders => List.unmodifiable(_astromallOrders);
   List<AssistantThread> get assistantThreads => List.unmodifiable(_assistantThreads);
   List<CommunityFollower> get followers => List.unmodifiable(_followers);
@@ -190,6 +199,113 @@ class AppState extends ChangeNotifier {
     _isLoggedIn = false;
     notifyListeners();
   }
+
+  // --- GLOBAL LANGUAGE & DARK MODE ---
+  void setAppLanguage(String code) {
+    _appLanguageCode = code;
+    notifyListeners();
+  }
+
+  void toggleDarkMode(bool enabled) {
+    _isDarkMode = enabled;
+    notifyListeners();
+  }
+
+  void togglePartnerPreferences(
+    String astroId, {
+    bool? getNewUserCalls,
+    bool? userQuestionsEnabled,
+  }) {
+    _updateAstro(
+      astroId,
+      (a) => a.copyWith(
+        getNewUserCalls: getNewUserCalls ?? a.getNewUserCalls,
+        userQuestionsEnabled: userQuestionsEnabled ?? a.userQuestionsEnabled,
+      ),
+    );
+  }
+
+  // --- DYNAMIC ASTROMALL (ADMIN + ASTROLOGER LISTING -> USER PURCHASE SYNC) ---
+  void addAstromallProduct(AstromallProduct product) {
+    _astromallProducts.insert(0, product);
+    notifyListeners();
+  }
+
+  void toggleAstromallProductActive(String productId) {
+    final idx = _astromallProducts.indexWhere((p) => p.id == productId);
+    if (idx == -1) return;
+    _astromallProducts[idx] = _astromallProducts[idx]
+        .copyWith(isActive: !_astromallProducts[idx].isActive);
+    notifyListeners();
+  }
+
+  void deleteAstromallProduct(String productId) {
+    _astromallProducts.removeWhere((p) => p.id == productId);
+    notifyListeners();
+  }
+
+  bool purchaseAstromallProduct({
+    required AstromallProduct product,
+    int quantity = 1,
+  }) {
+    final total = double.parse((product.priceInr * quantity).toStringAsFixed(2));
+    if (_walletBalance < total) return false;
+
+    debitWallet(
+      amount: total,
+      type: 'astromall_purchase',
+      description: 'AstroMall: ${product.name} (x$quantity)',
+    );
+
+    final now = DateTime.now();
+    final partnerShare = double.parse((total * 0.25).toStringAsFixed(2));
+    final orderIdNum = '${6944915000000 + (now.millisecondsSinceEpoch % 999999)}';
+    final userCode =
+        'AWY-${_userName.replaceAll(RegExp(r"[^A-Za-z]"), "").padRight(2, "U").substring(0, 2).toUpperCase()}${(now.millisecondsSinceEpoch % 8999 + 1000)}';
+
+    _astromallOrders.insert(
+      0,
+      AstromallOrder(
+        id: 'amo_${now.millisecondsSinceEpoch}',
+        orderId: orderIdNum,
+        customerName: _userName,
+        userCode: userCode,
+        productName: product.name,
+        quantity: quantity,
+        partnerEarning: partnerShare,
+        status: 'CLOSED',
+        isIndian: true,
+        orderedAtLabel: DateFormat('dd MMM yy, hh:mm a').format(now),
+      ),
+    );
+
+    // Sync AstroMall earnings to the listing astrologer (or lead astrologer for official items)
+    final targetAstroId = product.listedByAstroId ?? 'astro_1';
+    final aIdx = _astrologers.indexWhere((a) => a.id == targetAstroId);
+    if (aIdx != -1) {
+      final a = _astrologers[aIdx];
+      _astrologers[aIdx] = a.copyWith(
+        walletEarnings:
+            double.parse((a.walletEarnings + partnerShare).toStringAsFixed(2)),
+        todayAstromallEarnings: double.parse(
+            (a.todayAstromallEarnings + partnerShare).toStringAsFixed(2)),
+      );
+    }
+
+    _notices.insert(
+      0,
+      PartnerNotice(
+        id: 'not_mall_${now.millisecondsSinceEpoch}',
+        title: 'New AstroMall Order (#$orderIdNum)',
+        body: '$_userName ordered ${product.name} (x$quantity). Your earnings: ₹${partnerShare.toStringAsFixed(2)}.',
+        tag: 'AstroMall',
+        createdAt: now,
+      ),
+    );
+    notifyListeners();
+    return true;
+  }
+
 
   void _updateAstro(String astroId, Astrologer Function(Astrologer) updater) {
     final idx = _astrologers.indexWhere((a) => a.id == astroId);

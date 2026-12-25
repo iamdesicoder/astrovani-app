@@ -3,7 +3,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/models.dart';
+import '../l10n/app_strings.dart';
 import '../state/app_state.dart';
+import 'astromall_market_screen.dart';
 
 class AdminShell extends StatefulWidget {
   const AdminShell({super.key});
@@ -22,6 +24,7 @@ class _AdminShellState extends State<AdminShell> {
     final tabs = [
       _buildKycQueueTab(context, appState),
       _buildAstrologersTab(context, appState),
+      _buildAstromallAdminTab(context, appState),
       _buildFinanceTab(context, appState),
     ];
 
@@ -32,11 +35,16 @@ class _AdminShellState extends State<AdminShell> {
           children: [
             Text('Astro With You Admin Panel',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            Text('KYC Verification • Rates • Payouts',
+            Text('KYC • Rates • AstroMall • Payouts',
                 style: TextStyle(fontSize: 11, color: Color(0xFFF4B400))),
           ],
         ),
         actions: [
+          IconButton(
+            onPressed: () => AppStrings.showLanguagePicker(context),
+            icon: const Icon(Icons.translate_outlined),
+            tooltip: AppStrings.t(context, 'select_language'),
+          ),
           IconButton(
             onPressed: appState.logout,
             icon: const Icon(Icons.logout),
@@ -56,17 +64,22 @@ class _AdminShellState extends State<AdminShell> {
               child: const Icon(Icons.fact_check_outlined),
             ),
             selectedIcon: const Icon(Icons.fact_check),
-            label: 'KYC Queue',
+            label: AppStrings.t(context, 'kyc_queue'),
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.groups_outlined),
-            selectedIcon: Icon(Icons.groups),
-            label: 'Astrologers',
+          NavigationDestination(
+            icon: const Icon(Icons.groups_outlined),
+            selectedIcon: const Icon(Icons.groups),
+            label: AppStrings.t(context, 'astrologers'),
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.account_balance_outlined),
-            selectedIcon: Icon(Icons.account_balance),
-            label: 'Finance',
+          NavigationDestination(
+            icon: const Icon(Icons.storefront_outlined),
+            selectedIcon: const Icon(Icons.storefront),
+            label: AppStrings.t(context, 'astromall'),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.account_balance_outlined),
+            selectedIcon: const Icon(Icons.account_balance),
+            label: AppStrings.t(context, 'finance'),
           ),
         ],
       ),
@@ -424,7 +437,95 @@ class _AdminShellState extends State<AdminShell> {
     );
   }
 
-  // --- TAB 3: PAYOUT SETTLEMENTS & MANUAL REFUNDS ---
+
+  // --- TAB 3: ASTROMALL CATALOG MANAGER (ADMIN + ASTROLOGER LISTINGS) ---
+  Widget _buildAstromallAdminTab(BuildContext context, AppState appState) {
+    final products = appState.astromallProducts;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Card(
+          color: const Color(0xFF0F172A),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('AstroMall Store Manager',
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15.5)),
+                      SizedBox(height: 3),
+                      Text(
+                        'Add official products or moderate items listed by Astrologers.',
+                        style: TextStyle(color: Colors.white70, fontSize: 11.5),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton.icon(
+                  onPressed: () => showAddAstromallProductSheet(
+                    context,
+                    listedByRole: 'Admin',
+                    listedByName: 'Astro With You Official',
+                  ),
+                  icon: const Icon(Icons.add, size: 17),
+                  label: Text(AppStrings.t(context, 'add_product')),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFE5B23E),
+                    foregroundColor: const Color(0xFF0F172A),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Text('Live AstroMall Listings (${products.length})',
+            style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        ...products.map(
+          (p) => Card(
+            margin: const EdgeInsets.only(bottom: 10),
+            child: ListTile(
+              title: Text(
+                p.name,
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                  decoration: p.isActive ? null : TextDecoration.lineThrough,
+                ),
+              ),
+              subtitle: Text(
+                '${p.category} • ₹${p.priceInr.toStringAsFixed(0)} • By ${p.listedByName} (${p.listedByRole})',
+                style: const TextStyle(fontSize: 12),
+              ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Switch(
+                    value: p.isActive,
+                    onChanged: (_) => appState.toggleAstromallProductActive(p.id),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline, color: Colors.red, size: 20),
+                    onPressed: () => appState.deleteAstromallProduct(p.id),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // --- TAB 4: PAYOUT SETTLEMENTS & MANUAL REFUNDS ---
   Widget _buildFinanceTab(BuildContext context, AppState appState) {
     return ListView(
       padding: const EdgeInsets.all(16),

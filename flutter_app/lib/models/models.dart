@@ -302,6 +302,8 @@ class Astrologer {
   final String restEndTime;
   final bool autoBoostChat;
   final bool autoBoostCall;
+  final bool getNewUserCalls;
+  final bool userQuestionsEnabled;
   final String? videoIntroName;
   final bool monthlyEarningAcknowledged;
   final double monthlyEarningAmount;
@@ -374,6 +376,8 @@ class Astrologer {
     this.restEndTime = '07:00 AM',
     this.autoBoostChat = true,
     this.autoBoostCall = true,
+    this.getNewUserCalls = true,
+    this.userQuestionsEnabled = true,
     this.videoIntroName,
     this.monthlyEarningAcknowledged = false,
     this.monthlyEarningAmount = 9132.2,
@@ -434,6 +438,8 @@ class Astrologer {
     String? billingAddress,
     String? defaultChatMessage,
     int? flaggedReviewsUsed,
+    double? todayAstromallEarnings,
+    double? todayAstromallPending,
     bool? chatEnabled,
     bool? callEnabled,
     bool? videoCallEnabled,
@@ -446,6 +452,8 @@ class Astrologer {
     String? restEndTime,
     bool? autoBoostChat,
     bool? autoBoostCall,
+    bool? getNewUserCalls,
+    bool? userQuestionsEnabled,
     String? videoIntroName,
     bool? monthlyEarningAcknowledged,
     String? preferredUiLanguage,
@@ -500,8 +508,8 @@ class Astrologer {
       walletMonthly: walletMonthly,
       walletWeekly: walletWeekly,
       partnerRank: partnerRank,
-      todayAstromallEarnings: todayAstromallEarnings,
-      todayAstromallPending: todayAstromallPending,
+      todayAstromallEarnings: todayAstromallEarnings ?? this.todayAstromallEarnings,
+      todayAstromallPending: todayAstromallPending ?? this.todayAstromallPending,
       flaggedReviewsUsed: flaggedReviewsUsed ?? this.flaggedReviewsUsed,
       chatEnabled: chatEnabled ?? this.chatEnabled,
       callEnabled: callEnabled ?? this.callEnabled,
@@ -515,6 +523,8 @@ class Astrologer {
       restEndTime: restEndTime ?? this.restEndTime,
       autoBoostChat: autoBoostChat ?? this.autoBoostChat,
       autoBoostCall: autoBoostCall ?? this.autoBoostCall,
+      getNewUserCalls: getNewUserCalls ?? this.getNewUserCalls,
+      userQuestionsEnabled: userQuestionsEnabled ?? this.userQuestionsEnabled,
       videoIntroName: videoIntroName ?? this.videoIntroName,
       monthlyEarningAcknowledged:
           monthlyEarningAcknowledged ?? this.monthlyEarningAcknowledged,
@@ -1072,6 +1082,11 @@ class AstromallProduct {
   final String category;
   final double priceInr;
   final String benefit;
+  final String listedByRole; // 'Admin' or 'Astrologer'
+  final String listedByName;
+  final String? listedByAstroId;
+  final bool isActive;
+  final String badgeTag;
 
   const AstromallProduct({
     required this.id,
@@ -1079,7 +1094,32 @@ class AstromallProduct {
     required this.category,
     required this.priceInr,
     required this.benefit,
+    this.listedByRole = 'Admin',
+    this.listedByName = 'Astro With You Official',
+    this.listedByAstroId,
+    this.isActive = true,
+    this.badgeTag = 'Verified',
   });
+
+  AstromallProduct copyWith({
+    String? name,
+    String? category,
+    double? priceInr,
+    String? benefit,
+    bool? isActive,
+  }) =>
+      AstromallProduct(
+        id: id,
+        name: name ?? this.name,
+        category: category ?? this.category,
+        priceInr: priceInr ?? this.priceInr,
+        benefit: benefit ?? this.benefit,
+        listedByRole: listedByRole,
+        listedByName: listedByName,
+        listedByAstroId: listedByAstroId,
+        isActive: isActive ?? this.isActive,
+        badgeTag: badgeTag,
+      );
 }
 
 class CommunityPost {

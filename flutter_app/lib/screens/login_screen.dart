@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../config/app_config.dart';
+import '../l10n/app_strings.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../widgets/brand_logo.dart';
@@ -176,6 +177,22 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: OutlinedButton.icon(
+                      onPressed: () => AppStrings.showLanguagePicker(context),
+                      icon: const Icon(Icons.translate, size: 16, color: Color(0xFFF4C44E)),
+                      label: Text(
+                        AppStrings.languageLabel(appState.appLanguageCode),
+                        style: const TextStyle(color: Colors.white, fontSize: 12),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Color(0x66E5B23E)),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
                   const Center(child: BrandLogo(size: 84)),
                   const SizedBox(height: 12),
                   const Text(
@@ -211,9 +228,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     child: Row(
                       children: [
-                        _roleTab(UserRole.customer, 'User', Icons.person),
-                        _roleTab(UserRole.astrologer, 'Astrologer', Icons.auto_awesome),
-                        _roleTab(UserRole.admin, 'Admin', Icons.admin_panel_settings),
+                        _roleTab(UserRole.customer, AppStrings.t(context, 'user'), Icons.person),
+                        _roleTab(UserRole.astrologer, AppStrings.t(context, 'astrologer'), Icons.auto_awesome),
+                        _roleTab(UserRole.admin, AppStrings.t(context, 'admin'), Icons.admin_panel_settings),
                       ],
                     ),
                   ),
@@ -229,10 +246,10 @@ class _LoginScreenState extends State<LoginScreen> {
                         children: [
                           Text(
                             _selectedRole == UserRole.customer
-                                ? 'User Login'
+                                ? AppStrings.t(context, 'user_login')
                                 : _selectedRole == UserRole.astrologer
-                                    ? 'Astrologer Partner Login'
-                                    : 'Admin Control Login',
+                                    ? AppStrings.t(context, 'astro_login')
+                                    : AppStrings.t(context, 'admin_login'),
                             style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
                           ),
                           const SizedBox(height: 4),

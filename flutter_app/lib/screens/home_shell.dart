@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import '../config/app_config.dart';
+import '../l10n/app_strings.dart';
 import '../state/app_state.dart';
 import '../widgets/brand_logo.dart';
 import 'astrologers_screen.dart';
+import 'astromall_market_screen.dart';
 import 'kundli_screen.dart';
 import 'live_list_screen.dart';
 import 'services_about_screen.dart';
@@ -22,18 +24,25 @@ class _HomeShellState extends State<HomeShell> {
     setState(() => _selectedIndex = index);
   }
 
-  void _handleServiceTapped(String category) {
-    if (category == 'Kundli' || category == 'Matching') {
-      _switchTab(2); // Jump to Free Kundli / Matching tab
-    } else {
-      _switchTab(0); // Jump to Talk to Astrologer tab
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          duration: const Duration(seconds: 2),
-          content: Text('Browse verified $category astrologers below to start your session.'),
+  void _openServicesAboutSheet() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: Text('${AppConfig.appName} • ${AppStrings.t(context, "services")}')),
+          body: ServicesAboutScreen(
+            onSelectService: (cat) {
+              Navigator.pop(context);
+              if (cat == 'Kundli' || cat == 'Matching') {
+                _switchTab(3);
+              } else {
+                _switchTab(0);
+              }
+            },
+          ),
         ),
-      );
-    }
+      ),
+    );
   }
 
   @override
@@ -43,8 +52,8 @@ class _HomeShellState extends State<HomeShell> {
     final pages = [
       AstrologersScreen(onOpenWallet: () => _switchTab(4)),
       LiveListScreen(onOpenWallet: () => _switchTab(4)),
+      AstromallMarketScreen(onOpenWallet: () => _switchTab(4)),
       const KundliScreen(),
-      ServicesAboutScreen(onSelectService: _handleServiceTapped),
       const WalletScreen(),
     ];
 
@@ -57,19 +66,29 @@ class _HomeShellState extends State<HomeShell> {
             Flexible(
               child: Text(
                 AppConfig.appName,
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16.5),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: AppStrings.t(context, 'select_language'),
+            icon: const Icon(Icons.translate_outlined, size: 20),
+            onPressed: () => AppStrings.showLanguagePicker(context),
+          ),
+          IconButton(
+            tooltip: AppStrings.t(context, 'services'),
+            icon: const Icon(Icons.grid_view_outlined, size: 20),
+            onPressed: _openServicesAboutSheet,
+          ),
           InkWell(
             onTap: () => _switchTab(4),
             borderRadius: BorderRadius.circular(20),
             child: Container(
-              margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
+              margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
                 color: const Color(0xFFE5B23E),
                 borderRadius: BorderRadius.circular(20),
@@ -77,14 +96,14 @@ class _HomeShellState extends State<HomeShell> {
               child: Row(
                 children: [
                   const Icon(Icons.account_balance_wallet,
-                      size: 15, color: Color(0xFF0F172A)),
-                  const SizedBox(width: 5),
+                      size: 14, color: Color(0xFF0F172A)),
+                  const SizedBox(width: 4),
                   Text(
                     '₹${appState.walletBalance.toStringAsFixed(0)}',
                     style: const TextStyle(
                       color: Color(0xFF0F172A),
                       fontWeight: FontWeight.bold,
-                      fontSize: 13,
+                      fontSize: 12.5,
                     ),
                   ),
                 ],
@@ -102,31 +121,31 @@ class _HomeShellState extends State<HomeShell> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: _switchTab,
-        destinations: const [
+        destinations: [
           NavigationDestination(
-            icon: Icon(Icons.chat_bubble_outline),
-            selectedIcon: Icon(Icons.chat_bubble),
-            label: 'Consult',
+            icon: const Icon(Icons.chat_bubble_outline),
+            selectedIcon: const Icon(Icons.chat_bubble),
+            label: AppStrings.t(context, 'consult'),
           ),
           NavigationDestination(
-            icon: Icon(Icons.live_tv_outlined),
-            selectedIcon: Icon(Icons.live_tv),
-            label: 'Live',
+            icon: const Icon(Icons.live_tv_outlined),
+            selectedIcon: const Icon(Icons.live_tv),
+            label: AppStrings.t(context, 'live'),
           ),
           NavigationDestination(
-            icon: Icon(Icons.stars_outlined),
-            selectedIcon: Icon(Icons.stars),
-            label: 'Kundli',
+            icon: const Icon(Icons.storefront_outlined),
+            selectedIcon: const Icon(Icons.storefront),
+            label: AppStrings.t(context, 'astromall'),
           ),
           NavigationDestination(
-            icon: Icon(Icons.grid_view_outlined),
-            selectedIcon: Icon(Icons.grid_view),
-            label: 'Services',
+            icon: const Icon(Icons.stars_outlined),
+            selectedIcon: const Icon(Icons.stars),
+            label: AppStrings.t(context, 'kundli'),
           ),
           NavigationDestination(
-            icon: Icon(Icons.account_balance_wallet_outlined),
-            selectedIcon: Icon(Icons.account_balance_wallet),
-            label: 'Wallet',
+            icon: const Icon(Icons.account_balance_wallet_outlined),
+            selectedIcon: const Icon(Icons.account_balance_wallet),
+            label: AppStrings.t(context, 'wallet'),
           ),
         ],
       ),

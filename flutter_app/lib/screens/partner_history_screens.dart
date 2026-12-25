@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import '../data/mock_data.dart';
+import '../l10n/app_strings.dart';
+import 'astromall_market_screen.dart';
 import '../models/models.dart';
 import '../services/astrology_service.dart';
 import '../state/app_state.dart';
@@ -51,11 +52,13 @@ class LoyalCornerRibbon extends StatelessWidget {
 class CallChatHistoryScreen extends StatefulWidget {
   final Astrologer astrologer;
   final bool isChatHistory;
+  final bool embedded;
 
   const CallChatHistoryScreen({
     super.key,
     required this.astrologer,
     required this.isChatHistory,
+    this.embedded = false,
   });
 
   @override
@@ -215,18 +218,7 @@ class _CallChatHistoryScreenState extends State<CallChatHistoryScreen> {
           : o.channel != SessionChannel.chat;
     }).toList();
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF6F6F8),
-      appBar: AppBar(
-        backgroundColor: _kPartnerRose,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        title: Text(
-          widget.isChatHistory ? 'Chat History' : 'Calling History',
-          style: const TextStyle(fontWeight: FontWeight.w500),
-        ),
-      ),
-      body: Column(
+    final content = Column(
         children: [
           Expanded(
             child: ListView(
@@ -258,18 +250,18 @@ class _CallChatHistoryScreenState extends State<CallChatHistoryScreen> {
                 color: _kPartnerRose,
                 child: InkWell(
                   onTap: () => _openDefaultMessageDialog(appState, astro),
-                  child: const SafeArea(
+                  child: SafeArea(
                     top: false,
                     child: Padding(
-                      padding: EdgeInsets.symmetric(vertical: 15),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.add, color: Colors.white, size: 22),
-                          SizedBox(width: 8),
+                          const Icon(Icons.add, color: Colors.white, size: 22),
+                          const SizedBox(width: 8),
                           Text(
-                            'Create default message',
-                            style: TextStyle(
+                            AppStrings.t(context, 'create_default_msg'),
+                            style: const TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w600,
                               fontSize: 16,
@@ -283,7 +275,19 @@ class _CallChatHistoryScreenState extends State<CallChatHistoryScreen> {
               ),
             ),
         ],
+      );
+    if (widget.embedded) return content;
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: _kPartnerRose,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        title: Text(
+          widget.isChatHistory ? 'Chat History' : 'Calling History',
+          style: const TextStyle(fontWeight: FontWeight.w500),
+        ),
       ),
+      body: content,
     );
   }
 
@@ -627,8 +631,15 @@ class _CallChatHistoryScreenState extends State<CallChatHistoryScreen> {
 // ==============================================================================
 class AstromallOrdersScreen extends StatefulWidget {
   final Astrologer astrologer;
+  final bool embedded;
+  final bool showSearchExternal;
 
-  const AstromallOrdersScreen({super.key, required this.astrologer});
+  const AstromallOrdersScreen({
+    super.key,
+    required this.astrologer,
+    this.embedded = false,
+    this.showSearchExternal = false,
+  });
 
   @override
   State<AstromallOrdersScreen> createState() => _AstromallOrdersScreenState();
@@ -653,10 +664,32 @@ class _AstromallOrdersScreenState extends State<AstromallOrdersScreen> {
           controller: sc,
           padding: const EdgeInsets.all(16),
           children: [
-            const Text('My Astromall Listings',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('My Astromall Listings',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                FilledButton.icon(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    showAddAstromallProductSheet(
+                      context,
+                      listedByRole: 'Astrologer',
+                      listedByName: widget.astrologer.name,
+                      listedByAstroId: widget.astrologer.id,
+                    );
+                  },
+                  icon: const Icon(Icons.add, size: 16),
+                  label: const Text('List Product'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF0F172A),
+                    foregroundColor: const Color(0xFFF4C44E),
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 10),
-            ...MockData.astromallProducts.map(
+            ...AppStateScope.of(context).astromallProducts.map(
               (p) => Card(
                 margin: const EdgeInsets.only(bottom: 10),
                 child: ListTile(
@@ -709,47 +742,9 @@ class _AstromallOrdersScreenState extends State<AstromallOrdersScreen> {
           o.orderId.contains(q);
     }).toList();
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF6F6F8),
-      appBar: AppBar(
-        backgroundColor: _kPartnerRose,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        title: const Text('AstroMall Orders', style: TextStyle(fontSize: 18)),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 9),
-            child: ElevatedButton.icon(
-              onPressed: () => _openListingsSheet(context),
-              icon: const Icon(Icons.volunteer_activism, size: 15),
-              label: const Text('Astromall\nListings',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 9.5, height: 1.05)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: const Color(0xFF0F172A),
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              ),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.search),
-            onPressed: () => setState(() => _showSearch = !_showSearch),
-          ),
-          IconButton(
-            icon: const Icon(Icons.filter_alt_outlined),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Showing all CLOSED & ACTIVE AstroMall orders.')),
-              );
-            },
-          ),
-        ],
-      ),
-      body: Column(
+    final mallBody = Column(
         children: [
-          if (_showSearch)
+          if (_showSearch || widget.showSearchExternal)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
               child: TextField(
@@ -1011,11 +1006,11 @@ class _AstromallOrdersScreenState extends State<AstromallOrdersScreen> {
                   ),
           ),
 
-          // Bottom CTA Button: My Astromall Listings
+          // Bottom CTA Button: My Astromall Listings (with + List Product inside)
           SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 6, 14, 14),
+              padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),
               child: SizedBox(
                 width: double.infinity,
                 child: FilledButton(
@@ -1023,20 +1018,61 @@ class _AstromallOrdersScreenState extends State<AstromallOrdersScreen> {
                   style: FilledButton.styleFrom(
                     backgroundColor: _kPartnerRose,
                     foregroundColor: const Color(0xFF0F172A),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    padding: const EdgeInsets.symmetric(vertical: 13),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10)),
                   ),
                   child: const Text(
-                    'My Astromall Listings',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15.5),
+                    'My Astromall Listings (+ Add Product)',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                   ),
                 ),
               ),
             ),
           ),
         ],
+      );
+
+    if (widget.embedded) return mallBody;
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: _kPartnerRose,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        title: const Text('AstroMall Orders', style: TextStyle(fontSize: 18)),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 9),
+            child: ElevatedButton.icon(
+              onPressed: () => _openListingsSheet(context),
+              icon: const Icon(Icons.volunteer_activism, size: 15),
+              label: const Text('Astromall\nListings',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 9.5, height: 1.05)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: const Color(0xFF0F172A),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.search),
+            onPressed: () => setState(() => _showSearch = !_showSearch),
+          ),
+          IconButton(
+            icon: const Icon(Icons.filter_alt_outlined),
+            onPressed: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Showing all CLOSED & ACTIVE AstroMall orders.')),
+              );
+            },
+          ),
+        ],
       ),
+      body: mallBody,
     );
   }
 

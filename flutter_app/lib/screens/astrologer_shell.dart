@@ -1,7 +1,10 @@
+import 'dart:io';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../data/mock_data.dart';
+import '../l10n/app_strings.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import 'astrologer_pending_screen.dart';
@@ -14,6 +17,8 @@ import 'partner_engagement_screens.dart';
 import 'partner_history_screens.dart';
 import 'performance_dashboard_screen.dart';
 
+const Color _kPartnerRose = Color(0xFFF39C9B);
+
 class AstrologerShell extends StatefulWidget {
   const AstrologerShell({super.key});
 
@@ -21,12 +26,40 @@ class AstrologerShell extends StatefulWidget {
   State<AstrologerShell> createState() => _AstrologerShellState();
 }
 
-class _AstrologerShellState extends State<AstrologerShell> {
+class _AstrologerShellState extends State<AstrologerShell>
+    with SingleTickerProviderStateMixin {
   int _tabIdx = 0;
-  String _orderFilter = 'All';
+  late TabController _ordersTabCtrl;
+  int _ordersSubIdx = 0;
+  bool _mallSearchVisible = false;
   String _walletPeriod = 'Today';
 
-  void _switchTab(int idx) => setState(() => _tabIdx = idx);
+  @override
+  void initState() {
+    super.initState();
+    _ordersTabCtrl = TabController(length: 4, vsync: this);
+    _ordersTabCtrl.addListener(() {
+      if (!_ordersTabCtrl.indexIsChanging && _ordersSubIdx != _ordersTabCtrl.index) {
+        setState(() => _ordersSubIdx = _ordersTabCtrl.index);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _ordersTabCtrl.dispose();
+    super.dispose();
+  }
+
+  void _switchTab(int idx, {int? ordersSubTab}) {
+    setState(() {
+      _tabIdx = idx;
+      if (ordersSubTab != null) {
+        _ordersSubIdx = ordersSubTab;
+        _ordersTabCtrl.index = ordersSubTab;
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -67,23 +100,24 @@ class _AstrologerShellState extends State<AstrologerShell> {
       _buildOrdersTab(context, appState, astro),
       _buildWalletTab(context, appState, astro),
       _buildNoticeTab(context, appState),
-      AstrologerProfileEditScreen(astrologer: astro, embeddedInTab: true),
+      _buildProfileMenuTab(context, appState, astro),
     ];
 
+    final isDark = appState.isDarkMode;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F6F8),
-      appBar: _buildPartnerAppBar(context, appState, astro),
+      backgroundColor: isDark ? const Color(0xFF0B1120) : const Color(0xFFF6F6F8),
+      appBar: _buildContextualAppBar(context, appState, astro),
       body: IndexedStack(index: _tabIdx, children: pages),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tabIdx,
-        backgroundColor: Colors.white,
-        indicatorColor: const Color(0xFFFFEFEA),
+        indicatorColor: isDark ? const Color(0xFF2B1E24) : const Color(0xFFFFEFEA),
         onDestinationSelected: _switchTab,
         destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home, color: Color(0xFFD94A3D)),
-            label: 'Home',
+          NavigationDestination(
+            icon: const Icon(Icons.home_outlined),
+            selectedIcon: const Icon(Icons.home, color: Color(0xFFD94A3D)),
+            label: AppStrings.t(context, 'home'),
           ),
           NavigationDestination(
             icon: Badge(
@@ -92,12 +126,13 @@ class _AstrologerShellState extends State<AstrologerShell> {
               child: const Icon(Icons.shopping_bag_outlined),
             ),
             selectedIcon: const Icon(Icons.shopping_bag, color: Color(0xFFD94A3D)),
-            label: 'Orders',
+            label: AppStrings.t(context, 'orders'),
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.account_balance_wallet_outlined),
-            selectedIcon: Icon(Icons.account_balance_wallet, color: Color(0xFFD94A3D)),
-            label: 'Wallet',
+          NavigationDestination(
+            icon: const Icon(Icons.account_balance_wallet_outlined),
+            selectedIcon:
+                const Icon(Icons.account_balance_wallet, color: Color(0xFFD94A3D)),
+            label: AppStrings.t(context, 'wallet'),
           ),
           NavigationDestination(
             icon: Badge(
@@ -106,27 +141,135 @@ class _AstrologerShellState extends State<AstrologerShell> {
               child: const Icon(Icons.notifications_none),
             ),
             selectedIcon: const Icon(Icons.notifications, color: Color(0xFFD94A3D)),
-            label: 'Notice',
+            label: AppStrings.t(context, 'notice'),
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person, color: Color(0xFFD94A3D)),
-            label: 'Profile',
+          NavigationDestination(
+            icon: const Icon(Icons.person_outline),
+            selectedIcon: const Icon(Icons.person, color: Color(0xFFD94A3D)),
+            label: AppStrings.t(context, 'profile'),
           ),
         ],
       ),
     );
   }
 
-  PreferredSizeWidget _buildPartnerAppBar(
+  PreferredSizeWidget _buildContextualAppBar(
     BuildContext context,
     AppState appState,
     Astrologer astro,
   ) {
+    final isDark = appState.isDarkMode;
+
+    // TAB 1: ORDERS (Pink Rose AppBar + Contextual Refresh / Search+Filter)
+    if (_tabIdx == 1) {
+      return AppBar(
+        backgroundColor: _kPartnerRose,
+        foregroundColor: const Color(0xFF1E293B),
+        elevation: 0,
+        title: Text(
+          AppStrings.t(context, 'orders'),
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 19),
+        ),
+        actions: [
+          if (_ordersSubIdx == 0)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 12),
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      duration: Duration(seconds: 1),
+                      content: Text('Waitlist refreshed.'),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.refresh, size: 16),
+                label: Text(AppStrings.t(context, 'refresh'),
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: const Color(0xFF1E293B),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20)),
+                ),
+              ),
+            ),
+          if (_ordersSubIdx == 3) ...[
+            IconButton(
+              icon: const Icon(Icons.search, color: Colors.white),
+              onPressed: () =>
+                  setState(() => _mallSearchVisible = !_mallSearchVisible),
+            ),
+            IconButton(
+              icon: const Icon(Icons.filter_alt_outlined, color: Colors.white),
+              onPressed: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                      content: Text('Showing all CLOSED & ACTIVE AstroMall orders.')),
+                );
+              },
+            ),
+          ],
+        ],
+      );
+    }
+
+    // TAB 2: WALLET
+    if (_tabIdx == 2) {
+      return AppBar(
+        backgroundColor: _kPartnerRose,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        title: Text(AppStrings.t(context, 'wallet'),
+            style: const TextStyle(fontWeight: FontWeight.w500)),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.translate_outlined),
+            onPressed: () => AppStrings.showLanguagePicker(context),
+          ),
+        ],
+      );
+    }
+
+    // TAB 3: NOTICE
+    if (_tabIdx == 3) {
+      return AppBar(
+        backgroundColor: _kPartnerRose,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        title: Text(AppStrings.t(context, 'notice'),
+            style: const TextStyle(fontWeight: FontWeight.w500)),
+        actions: [
+          TextButton(
+            onPressed: appState.markAllNoticesRead,
+            child: const Text('Mark Read', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      );
+    }
+
+    // TAB 4: ASTROLOGER PROFILE
+    if (_tabIdx == 4) {
+      return AppBar(
+        backgroundColor: _kPartnerRose,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        title: Text(AppStrings.t(context, 'astro_profile'),
+            style: const TextStyle(fontWeight: FontWeight.w500)),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.translate_outlined),
+            onPressed: () => AppStrings.showLanguagePicker(context),
+          ),
+        ],
+      );
+    }
+
+    // TAB 0: HOME (Compact White Partner Header)
     final isOnline = astro.isAnyChannelOnline;
     return AppBar(
-      backgroundColor: Colors.white,
-      foregroundColor: const Color(0xFF0F172A),
+      backgroundColor: isDark ? const Color(0xFF111827) : Colors.white,
+      foregroundColor: isDark ? Colors.white : const Color(0xFF0F172A),
       elevation: 0.5,
       titleSpacing: 12,
       title: Row(
@@ -144,10 +287,10 @@ class _AstrologerShellState extends State<AstrologerShell> {
             child: Container(
               padding: const EdgeInsets.all(7),
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: isDark ? Colors.white10 : const Color(0xFFF1F5F9),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(Icons.sync, size: 18, color: Color(0xFF0F172A)),
+              child: const Icon(Icons.sync, size: 18),
             ),
           ),
           const SizedBox(width: 10),
@@ -161,10 +304,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
                       child: Text(
                         astro.name,
                         style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF0F172A),
-                        ),
+                            fontSize: 16, fontWeight: FontWeight.bold),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -183,7 +323,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
                 ),
                 Text(
                   'ID: ${astro.partnerCode}',
-                  style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+                  style: TextStyle(fontSize: 11.5, color: Colors.grey.shade500),
                 ),
               ],
             ),
@@ -192,27 +332,17 @@ class _AstrologerShellState extends State<AstrologerShell> {
       ),
       actions: [
         IconButton(
-          tooltip: 'Switch Language (${astro.preferredUiLanguage})',
+          tooltip: AppStrings.t(context, 'select_language'),
           icon: const Icon(Icons.translate_outlined, size: 21),
-          onPressed: () {
-            appState.togglePartnerUiLanguage(astro.id);
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                duration: const Duration(seconds: 1),
-                content: Text(
-                  'Language set to ${astro.preferredUiLanguage == "English" ? "Hindi" : "English"}',
-                ),
-              ),
-            );
-          },
+          onPressed: () => AppStrings.showLanguagePicker(context),
         ),
         IconButton(
-          tooltip: 'Notices',
+          tooltip: AppStrings.t(context, 'notice'),
           icon: const Icon(Icons.notifications_none, size: 22),
           onPressed: () => _switchTab(3),
         ),
         IconButton(
-          tooltip: 'Settings',
+          tooltip: AppStrings.t(context, 'settings'),
           icon: const Icon(Icons.settings_outlined, size: 21),
           onPressed: () => Navigator.push(
             context,
@@ -222,7 +352,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
           ),
         ),
         IconButton(
-          tooltip: 'Support Chat',
+          tooltip: AppStrings.t(context, 'support_chat'),
           icon: const Icon(Icons.support_agent_outlined, size: 22),
           onPressed: () => Navigator.push(
             context,
@@ -246,17 +376,12 @@ class _AstrologerShellState extends State<AstrologerShell> {
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
       children: [
         // 1. CONSULTATION CHANNELS CARD (Chat / Call / Video Call)
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFF86EFAC), width: 1.3),
-          ),
+        _surfaceCard(
+          borderColor: const Color(0xFF86EFAC),
           child: Column(
             children: [
               _channelToggleRow(
-                label: 'Chat',
+                label: AppStrings.t(context, 'chat'),
                 rate: astro.ratePerMin / 2,
                 value: astro.chatEnabled,
                 stamp: astro.chatLastChanged,
@@ -265,7 +390,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
               ),
               const Divider(height: 12),
               _channelToggleRow(
-                label: 'Call',
+                label: AppStrings.t(context, 'call'),
                 rate: astro.callRatePerMin / 2,
                 value: astro.callEnabled,
                 stamp: astro.callLastChanged,
@@ -274,7 +399,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
               ),
               const Divider(height: 12),
               _channelToggleRow(
-                label: 'Video Call',
+                label: AppStrings.t(context, 'video_call'),
                 rate: astro.videoRatePerMin / 2,
                 value: astro.videoCallEnabled,
                 stamp: astro.videoLastChanged,
@@ -289,7 +414,9 @@ class _AstrologerShellState extends State<AstrologerShell> {
         // 2. PO@5 SPECIAL OFFER CARD
         Container(
           decoration: BoxDecoration(
-            color: const Color(0xFFFFFDF0),
+            color: appState.isDarkMode
+                ? const Color(0xFF1F1D14)
+                : const Color(0xFFFFFDF0),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: const Color(0xFFEAB308), width: 1.1),
           ),
@@ -326,7 +453,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
                           Text(
                             'Users get 5 sessions at ₹5/min. Astrologer gets up to ₹2.5/min. You may receive PO@5 calls or chats even if your button is disabled.',
                             style: TextStyle(
-                                fontSize: 11.5, color: Colors.grey.shade700, height: 1.35),
+                                fontSize: 11.5, color: Colors.grey.shade600, height: 1.35),
                           ),
                         ],
                       ),
@@ -339,9 +466,9 @@ class _AstrologerShellState extends State<AstrologerShell> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: Theme.of(context).cardColor,
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: Colors.grey.shade300),
+                          border: Border.all(color: Colors.grey.shade400),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -375,7 +502,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
         const SizedBox(height: 12),
 
         // 3. QUICK DND CARD
-        _whiteCard(
+        _surfaceCard(
           child: Row(
             children: [
               Container(
@@ -428,7 +555,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
         InkWell(
           onTap: () => _openRestTimeEditor(context, appState, astro),
           borderRadius: BorderRadius.circular(14),
-          child: _whiteCard(
+          child: _surfaceCard(
             borderColor: const Color(0xFFFECACA),
             child: Row(
               children: [
@@ -455,7 +582,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, color: Color(0xFF334155)),
+                const Icon(Icons.chevron_right),
               ],
             ),
           ),
@@ -465,7 +592,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
         // 5. MONTHLY EARNING ACKNOWLEDGMENT + VIEW INVOICE CARD
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Theme.of(context).cardColor,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: const Color(0xFFFCA5A5)),
           ),
@@ -483,10 +610,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
                           Text(
                             '${astro.monthlyEarningLabel} - ₹${astro.monthlyEarningAmount.toStringAsFixed(1)}',
                             style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 15,
-                              color: Color(0xFF0F172A),
-                            ),
+                                fontWeight: FontWeight.bold, fontSize: 15),
                           ),
                           const SizedBox(height: 4),
                           Text(
@@ -496,7 +620,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
                             style: TextStyle(
                               fontSize: 12,
                               color: astro.monthlyEarningAcknowledged
-                                  ? Colors.green.shade700
+                                  ? Colors.green
                                   : Colors.grey.shade600,
                             ),
                           ),
@@ -523,9 +647,6 @@ class _AstrologerShellState extends State<AstrologerShell> {
                               ? Colors.green
                               : const Color(0xFFFCA5A5),
                         ),
-                        foregroundColor: astro.monthlyEarningAcknowledged
-                            ? Colors.green
-                            : const Color(0xFF0F172A),
                       ),
                       child: Text(astro.monthlyEarningAcknowledged ? 'Done' : 'Acknowledge'),
                     ),
@@ -536,7 +657,9 @@ class _AstrologerShellState extends State<AstrologerShell> {
                 onTap: () => _openInvoiceSheet(context, astro),
                 child: Container(
                   width: double.infinity,
-                  color: const Color(0xFFF1F5F9),
+                  color: appState.isDarkMode
+                      ? Colors.white10
+                      : const Color(0xFFF1F5F9),
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   child: const Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -560,15 +683,15 @@ class _AstrologerShellState extends State<AstrologerShell> {
         const SizedBox(height: 12),
 
         // 6. VIDEO INTRODUCTION CARD
-        _whiteCard(
+        _surfaceCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Introduction',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                  Text(AppStrings.t(context, 'introduction'),
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                     decoration: BoxDecoration(
@@ -610,7 +733,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
                           style: TextStyle(
                             fontSize: 12,
                             color: astro.videoIntroName != null
-                                ? Colors.green.shade700
+                                ? Colors.green
                                 : Colors.grey.shade600,
                           ),
                         ),
@@ -634,7 +757,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
         const SizedBox(height: 12),
 
         // 7. TODAY'S PROGRESS + CHECK PERFORMANCE
-        _whiteCard(
+        _surfaceCard(
           child: Row(
             children: [
               Expanded(
@@ -647,22 +770,19 @@ class _AstrologerShellState extends State<AstrologerShell> {
                     Text(
                       'Only ${remainingHours.toStringAsFixed(1)} hours left to complete your 8 hours online target.',
                       style: TextStyle(
-                          fontSize: 12.5, color: Colors.grey.shade700, height: 1.35),
+                          fontSize: 12.5, color: Colors.grey.shade600, height: 1.35),
                     ),
                     const SizedBox(height: 12),
                     OutlinedButton(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                PerformanceDashboardScreen(astrologer: astro),
-                          ),
-                        );
-                      },
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              PerformanceDashboardScreen(astrologer: astro),
+                        ),
+                      ),
                       style: OutlinedButton.styleFrom(
                         side: const BorderSide(color: Color(0xFFFCA5A5)),
-                        foregroundColor: const Color(0xFF0F172A),
                       ),
                       child: const Text('Check Performance'),
                     ),
@@ -679,7 +799,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
                     CircularProgressIndicator(
                       value: progressRatio,
                       strokeWidth: 7,
-                      backgroundColor: Colors.grey.shade200,
+                      backgroundColor: Colors.grey.shade300,
                       color: const Color(0xFF16A34A),
                     ),
                     Center(
@@ -696,7 +816,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
                           ),
                           Text(
                             completedMins == 0 ? "Let's Start" : 'Online',
-                            style: TextStyle(fontSize: 10.5, color: Colors.grey.shade700),
+                            style: TextStyle(fontSize: 10.5, color: Colors.grey.shade600),
                           ),
                         ],
                       ),
@@ -710,7 +830,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
         const SizedBox(height: 12),
 
         // 8. START PAID SESSION WITH USERS
-        _whiteCard(
+        _surfaceCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -720,7 +840,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
                   const Text('Start Paid Session with Users',
                       style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                   TextButton(
-                    onPressed: () => _switchTab(1),
+                    onPressed: () => _switchTab(1, ordersSubTab: 1),
                     child: const Text('View All'),
                   ),
                 ],
@@ -737,9 +857,9 @@ class _AstrologerShellState extends State<AstrologerShell> {
                       width: 264,
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: Theme.of(context).cardColor,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Colors.grey.shade200),
+                        border: Border.all(color: Colors.grey.shade300),
                       ),
                       child: Column(
                         children: [
@@ -763,7 +883,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
                                             fontWeight: FontWeight.bold, fontSize: 14.5)),
                                     Text(lead.spentBadge,
                                         style: TextStyle(
-                                            fontSize: 12, color: Colors.grey.shade700)),
+                                            fontSize: 12, color: Colors.grey.shade600)),
                                   ],
                                 ),
                               ),
@@ -772,7 +892,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
                                     horizontal: 8, vertical: 4),
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: Colors.grey.shade300),
+                                  border: Border.all(color: Colors.grey.shade400),
                                 ),
                                 child: Row(
                                   children: [
@@ -857,7 +977,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
             MaterialPageRoute(builder: (_) => const LoyalUsersScreen()),
           ),
           borderRadius: BorderRadius.circular(14),
-          child: _whiteCard(
+          child: _surfaceCard(
             child: Row(
               children: [
                 Expanded(
@@ -888,7 +1008,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
         ),
         const SizedBox(height: 14),
 
-        // 10. 14-ITEM FEATURE SHORTCUT GRID — EVERY TILE OPENS ITS FULL DEEP SCREEN!
+        // 10. 14-ITEM FEATURE SHORTCUT GRID
         GridView.count(
           crossAxisCount: 3,
           shrinkWrap: true,
@@ -898,78 +1018,34 @@ class _AstrologerShellState extends State<AstrologerShell> {
           childAspectRatio: 0.94,
           children: [
             _gridTile(
-              label: 'Call',
+              label: AppStrings.t(context, 'call'),
               icon: Icons.call_outlined,
               circleBg: const Color(0xFFD9F3EA),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => CallChatHistoryScreen(
-                    astrologer: astro,
-                    isChatHistory: false,
-                  ),
-                ),
-              ),
+              onTap: () => _switchTab(1, ordersSubTab: 2),
             ),
             _gridTile(
-              label: 'Chat',
+              label: AppStrings.t(context, 'chat'),
               icon: Icons.chat_bubble_outline,
               circleBg: const Color(0xFFF3DDD9),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => CallChatHistoryScreen(
-                    astrologer: astro,
-                    isChatHistory: true,
-                  ),
-                ),
-              ),
+              onTap: () => _switchTab(1, ordersSubTab: 1),
             ),
             _gridTile(
-              label: 'Astromall',
+              label: AppStrings.t(context, 'astromall'),
               icon: Icons.shopping_bag_outlined,
               circleBg: const Color(0xFFE4E2FA),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => AstromallOrdersScreen(astrologer: astro),
-                ),
-              ),
+              onTap: () => _switchTab(1, ordersSubTab: 3),
             ),
             _gridTile(
-              label: 'Waitlist',
+              label: AppStrings.t(context, 'waitlist'),
               icon: Icons.receipt_long_outlined,
               circleBg: const Color(0xFFE7ECF2),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => WaitlistScreen(astrologer: astro)),
-              ),
+              onTap: () => _switchTab(1, ordersSubTab: 0),
             ),
             _gridTile(
               label: 'Go Live',
               icon: Icons.live_tv_outlined,
               circleBg: const Color(0xFFFCE2DC),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => LiveRoomScreen(
-                      session: LiveSessionItem(
-                        id: 'live_host_${astro.id}',
-                        title: 'Live Q&A with ${astro.name}',
-                        host: astro,
-                        initialViewers: 42,
-                        topicTag: astro.specialties.isNotEmpty
-                            ? astro.specialties.first
-                            : 'Vedic',
-                        streamProvider: 'agora',
-                      ),
-                      onOpenWallet: () => _switchTab(2),
-                      isBroadcaster: true,
-                    ),
-                  ),
-                );
-              },
+              onTap: () => _launchLiveBroadcast(context, astro),
             ),
             _gridTile(
               label: 'Assistant\nChat',
@@ -1012,7 +1088,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
               ),
             ),
             _gridTile(
-              label: 'My Reviews',
+              label: AppStrings.t(context, 'my_reviews'),
               icon: Icons.star_border_rounded,
               circleBg: const Color(0xFFE3F5DF),
               onTap: () => Navigator.push(
@@ -1021,13 +1097,13 @@ class _AstrologerShellState extends State<AstrologerShell> {
               ),
             ),
             _gridTile(
-              label: 'Wallet',
+              label: AppStrings.t(context, 'wallet'),
               icon: Icons.account_balance_wallet_outlined,
               circleBg: const Color(0xFFDDF5E4),
               onTap: () => _switchTab(2),
             ),
             _gridTile(
-              label: 'Settings',
+              label: AppStrings.t(context, 'settings'),
               icon: Icons.settings_outlined,
               circleBg: const Color(0xFFFCE6E2),
               onTap: () => Navigator.push(
@@ -1047,22 +1123,17 @@ class _AstrologerShellState extends State<AstrologerShell> {
               ),
             ),
             _gridTile(
-              label: 'Profile',
+              label: AppStrings.t(context, 'profile'),
               icon: Icons.account_circle_outlined,
               circleBg: const Color(0xFFFADCEB),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => AstrologerProfileEditScreen(astrologer: astro),
-                ),
-              ),
+              onTap: () => _switchTab(4),
             ),
           ],
         ),
         const SizedBox(height: 14),
 
         // 11. AUTO BOOST YOUR PROFILE
-        _whiteCard(
+        _surfaceCard(
           child: Column(
             children: [
               Row(
@@ -1072,7 +1143,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
                       style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15.5)),
                   Row(
                     children: [
-                      const Icon(Icons.history, size: 20, color: Color(0xFF475569)),
+                      const Icon(Icons.history, size: 20),
                       const SizedBox(width: 8),
                       GestureDetector(
                         onTap: () => ScaffoldMessenger.of(context).showSnackBar(
@@ -1082,8 +1153,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
                             ),
                           ),
                         ),
-                        child: const Icon(Icons.info_outline,
-                            size: 20, color: Color(0xFF475569)),
+                        child: const Icon(Icons.info_outline, size: 20),
                       ),
                     ],
                   ),
@@ -1099,9 +1169,10 @@ class _AstrologerShellState extends State<AstrologerShell> {
                         size: 18, color: Color(0xFF334155)),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
-                    child: Text('Chat',
-                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
+                  Expanded(
+                    child: Text(AppStrings.t(context, 'chat'),
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w600, fontSize: 14.5)),
                   ),
                   Switch(
                     value: astro.autoBoostChat,
@@ -1119,9 +1190,10 @@ class _AstrologerShellState extends State<AstrologerShell> {
                     child: Icon(Icons.call_outlined, size: 18, color: Color(0xFF334155)),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
-                    child: Text('Call',
-                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
+                  Expanded(
+                    child: Text(AppStrings.t(context, 'call'),
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w600, fontSize: 14.5)),
                   ),
                   Switch(
                     value: astro.autoBoostCall,
@@ -1139,7 +1211,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
         InkWell(
           onTap: () => _openCeoFeedbackDialog(context, appState, astro),
           borderRadius: BorderRadius.circular(14),
-          child: _whiteCard(
+          child: _surfaceCard(
             child: Row(
               children: [
                 Expanded(
@@ -1171,7 +1243,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
         const SizedBox(height: 12),
 
         // 13. TRAINING VIDEOS CAROUSEL
-        _whiteCard(
+        _surfaceCard(
           child: Column(
             children: [
               Row(
@@ -1253,246 +1325,128 @@ class _AstrologerShellState extends State<AstrologerShell> {
   }
 
   // ============================================================================
-  // TAB 2: ORDERS (Incoming Queue + Quick Links to Full Call/Chat/AstroMall History)
+  // TAB 2: ORDERS (Exact 4-Tab Bar: Waitlist | Chat | Call | AstroMall)
   // ============================================================================
   Widget _buildOrdersTab(BuildContext context, AppState appState, Astrologer astro) {
-    final incoming = appState.incomingChats;
-    final history = appState.orderHistory.where((o) {
-      if (_orderFilter == 'All') return true;
-      if (_orderFilter == 'Chat') return o.channel == SessionChannel.chat;
-      if (_orderFilter == 'Call') return o.channel == SessionChannel.call;
-      return o.channel == SessionChannel.videoCall;
-    }).toList();
-
-    return ListView(
-      padding: const EdgeInsets.all(14),
+    final waitlist = appState.waitlist;
+    return Column(
       children: [
-        // Quick Deep-History Pills
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => CallChatHistoryScreen(
-                        astrologer: astro, isChatHistory: false),
-                  ),
-                ),
-                icon: const Icon(Icons.call, size: 15),
-                label: const Text('Call History', style: TextStyle(fontSize: 11.5)),
-              ),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => CallChatHistoryScreen(
-                        astrologer: astro, isChatHistory: true),
-                  ),
-                ),
-                icon: const Icon(Icons.chat, size: 15),
-                label: const Text('Chat History', style: TextStyle(fontSize: 11.5)),
-              ),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => AstromallOrdersScreen(astrologer: astro),
-                  ),
-                ),
-                icon: const Icon(Icons.shopping_bag, size: 15),
-                label: const Text('Mall', style: TextStyle(fontSize: 11.5)),
-              ),
-            ),
-          ],
+        Material(
+          color: Theme.of(context).cardColor,
+          elevation: 0.5,
+          child: TabBar(
+            controller: _ordersTabCtrl,
+            labelColor: const Color(0xFFD94A3D),
+            unselectedLabelColor: Colors.grey.shade600,
+            indicatorColor: const Color(0xFFD94A3D),
+            indicatorWeight: 2.5,
+            labelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+            tabs: [
+              Tab(text: AppStrings.t(context, 'waitlist')),
+              Tab(text: AppStrings.t(context, 'chat')),
+              Tab(text: AppStrings.t(context, 'call')),
+              Tab(text: AppStrings.t(context, 'astromall')),
+            ],
+          ),
         ),
-        const SizedBox(height: 12),
-
-        Text('Incoming Requests (${incoming.length})',
-            style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        if (incoming.isEmpty)
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(18),
-              child: Text('No pending consultation requests right now.'),
-            ),
-          )
-        else
-          ...incoming.map((req) {
-            final isCall = req.channel != SessionChannel.chat;
-            return Card(
-              margin: const EdgeInsets.only(bottom: 10),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(req.customerName,
-                            style: const TextStyle(
-                                fontWeight: FontWeight.bold, fontSize: 15)),
-                        Chip(
-                          label: Text(
-                            req.isPo5
-                                ? 'PO@5 • ₹5/min'
-                                : req.isFreeTrial
-                                    ? 'Free Trial'
-                                    : '₹${req.ratePerMin.toStringAsFixed(0)}/min',
-                            style: const TextStyle(
-                                fontSize: 11, fontWeight: FontWeight.bold),
-                          ),
-                          backgroundColor: const Color(0xFFFFF8E1),
+        Expanded(
+          child: TabBarView(
+            controller: _ordersTabCtrl,
+            children: [
+              // 1. Waitlist sub-tab
+              waitlist.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text(
+                          AppStrings.t(context, 'no_waitlist'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 15, color: Colors.grey.shade600),
                         ),
-                      ],
-                    ),
-                    Text('Kundli: ${req.birthSummary}',
-                        style: const TextStyle(fontSize: 12, color: Colors.indigo)),
-                    const SizedBox(height: 4),
-                    Text('"${req.questionPreview}"', style: const TextStyle(fontSize: 13)),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () => appState.dismissIncomingChat(
-                              req.id,
-                              declined: true,
-                              astroId: astro.id,
-                            ),
-                            child: const Text('Decline'),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: FilledButton(
-                            onPressed: () {
-                              appState.dismissIncomingChat(req.id);
-                              if (isCall) {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => CallSessionScreen(
-                                      astrologer: astro,
-                                      peerName: req.customerName,
-                                      channel: req.channel,
-                                      effectiveRatePerMin: req.ratePerMin,
-                                      isPo5: req.isPo5,
-                                    ),
-                                  ),
-                                );
-                              } else {
+                      ),
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.all(14),
+                      itemCount: waitlist.length,
+                      itemBuilder: (_, idx) {
+                        final w = waitlist[idx];
+                        return Card(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          child: ListTile(
+                            title: Text(w.customerName,
+                                style: const TextStyle(fontWeight: FontWeight.bold)),
+                            subtitle: Text(w.birthSummary),
+                            trailing: FilledButton(
+                              onPressed: () {
+                                appState.removeWaitlistEntry(w.id);
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
                                     builder: (_) => ChatScreen(
                                       astrologer: astro,
-                                      isFreeTrial: req.isFreeTrial,
+                                      isFreeTrial: false,
                                     ),
                                   ),
                                 );
-                              }
-                            },
-                            style: FilledButton.styleFrom(backgroundColor: Colors.green),
-                            child: Text(isCall ? 'Accept Call' : 'Accept Chat'),
+                              },
+                              style:
+                                  FilledButton.styleFrom(backgroundColor: Colors.green),
+                              child: const Text('Accept'),
+                            ),
                           ),
-                        ),
-                      ],
+                        );
+                      },
                     ),
-                  ],
-                ),
+
+              // 2. Chat History sub-tab (Embedded with "+ Create default message")
+              CallChatHistoryScreen(
+                astrologer: astro,
+                isChatHistory: true,
+                embedded: true,
               ),
-            );
-          }),
-        const SizedBox(height: 16),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text('Recent Orders',
-                style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold)),
-            Wrap(
-              spacing: 6,
-              children: ['All', 'Chat', 'Call', 'Video'].map((f) {
-                return ChoiceChip(
-                  label: Text(f, style: const TextStyle(fontSize: 11)),
-                  selected: _orderFilter == f,
-                  selectedColor: const Color(0xFFF4C44E),
-                  onSelected: (_) => setState(() => _orderFilter = f),
-                );
-              }).toList(),
-            ),
-          ],
+
+              // 3. Call History sub-tab (Embedded)
+              CallChatHistoryScreen(
+                astrologer: astro,
+                isChatHistory: false,
+                embedded: true,
+              ),
+
+              // 4. AstroMall Orders & Listings sub-tab (Embedded)
+              AstromallOrdersScreen(
+                astrologer: astro,
+                embedded: true,
+                showSearchExternal: _mallSearchVisible,
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 8),
-        ...history.map((o) {
-          final icon = switch (o.channel) {
-            SessionChannel.chat => Icons.chat_bubble_outline,
-            SessionChannel.call => Icons.call_outlined,
-            SessionChannel.videoCall => Icons.videocam_outlined,
-          };
-          return Card(
-            margin: const EdgeInsets.only(bottom: 8),
-            child: ListTile(
-              leading: CircleAvatar(
-                backgroundColor: const Color(0xFFEEF2FF),
-                child: Icon(icon, color: const Color(0xFF0F172A), size: 19),
-              ),
-              title: Text('${o.customerName} (${o.userCode})',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
-              subtitle: Text(
-                '${o.durationMins} mins • ${o.offerLabel}\n${DateFormat('dd MMM, hh:mm a').format(o.completedAt)}',
-                style: const TextStyle(fontSize: 11.5),
-              ),
-              isThreeLine: true,
-              trailing: Text(
-                '+₹${o.partnerEarning.toStringAsFixed(1)}',
-                style: const TextStyle(
-                    fontWeight: FontWeight.bold, color: Colors.green, fontSize: 14.5),
-              ),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => CallChatHistoryScreen(
-                    astrologer: astro,
-                    isChatHistory: o.channel == SessionChannel.chat,
-                  ),
-                ),
-              ),
-            ),
-          );
-        }),
       ],
     );
   }
 
   // ============================================================================
-  // TAB 3: WALLET (Matches Screenshot: 3M / Monthly / Weekly + Rank + Period Dropdown + Astromall)
+  // TAB 3: WALLET
   // ============================================================================
   Widget _buildWalletTab(BuildContext context, AppState appState, Astrologer astro) {
     final myPayouts = appState.payoutRequests
         .where((p) => p.astrologerEmail.toLowerCase() == astro.email.toLowerCase())
         .toList();
-    final showTodayEmpty = _walletPeriod == 'Today';
-    final availBal = showTodayEmpty ? 0.0 : astro.walletEarnings;
-    final payableAmt = showTodayEmpty ? 0.0 : (astro.walletEarnings * 0.9);
-    final mallEarn = showTodayEmpty ? astro.todayAstromallEarnings : 236.50;
+    final showTodayEmpty =
+        _walletPeriod == 'Today' && astro.todayAstromallEarnings == 0;
+    final availBal = _walletPeriod == 'Today' ? 0.0 : astro.walletEarnings;
+    final payableAmt = _walletPeriod == 'Today' ? 0.0 : (astro.walletEarnings * 0.9);
+    final mallEarn = _walletPeriod == 'Today'
+        ? astro.todayAstromallEarnings
+        : (236.50 + astro.todayAstromallEarnings);
 
     return ListView(
       padding: const EdgeInsets.all(14),
       children: [
-        // Row 1: Last 3 Months Earnings | Monthly Earnings
         Row(
           children: [
             Expanded(
-              child: _whiteCard(
+              child: _surfaceCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1513,7 +1467,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: _whiteCard(
+              child: _surfaceCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1535,8 +1489,6 @@ class _AstrologerShellState extends State<AstrologerShell> {
           ],
         ),
         const SizedBox(height: 10),
-
-        // Row 2: Weekly Earnings + Golden Rank Card
         InkWell(
           onTap: () => Navigator.push(
             context,
@@ -1544,7 +1496,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
                 builder: (_) => PerformanceDashboardScreen(astrologer: astro)),
           ),
           borderRadius: BorderRadius.circular(14),
-          child: _whiteCard(
+          child: _surfaceCard(
             child: Row(
               children: [
                 Expanded(
@@ -1576,26 +1528,21 @@ class _AstrologerShellState extends State<AstrologerShell> {
                     const SizedBox(height: 4),
                     Text(
                       '${astro.partnerRank}',
-                      style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF1E293B)),
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
                 const SizedBox(width: 10),
-                const Icon(Icons.chevron_right, color: Colors.black54),
+                const Icon(Icons.chevron_right),
               ],
             ),
           ),
         ),
         const SizedBox(height: 10),
-
-        // Period Filter Dropdown (Today / Last 7 Days / This Month / All Time)
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Theme.of(context).cardColor,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: Colors.grey.shade400),
           ),
@@ -1603,8 +1550,8 @@ class _AstrologerShellState extends State<AstrologerShell> {
             child: DropdownButton<String>(
               value: _walletPeriod,
               isExpanded: true,
-              style: const TextStyle(
-                color: Color(0xFF312E81),
+              style: TextStyle(
+                color: appState.isDarkMode ? Colors.white : const Color(0xFF312E81),
                 fontWeight: FontWeight.w600,
                 fontSize: 15,
               ),
@@ -1623,8 +1570,6 @@ class _AstrologerShellState extends State<AstrologerShell> {
           ),
         ),
         const SizedBox(height: 10),
-
-        // Available Balance | Payable Amount Card
         InkWell(
           onTap: () {
             if (astro.walletEarnings < 500) return;
@@ -1636,13 +1581,14 @@ class _AstrologerShellState extends State<AstrologerShell> {
             );
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Payout request of ₹${amt.toStringAsFixed(0)} submitted to Admin!'),
+                content:
+                    Text('Payout request of ₹${amt.toStringAsFixed(0)} submitted to Admin!'),
                 backgroundColor: Colors.green,
               ),
             );
           },
           borderRadius: BorderRadius.circular(14),
-          child: _whiteCard(
+          child: _surfaceCard(
             child: Row(
               children: [
                 Expanded(
@@ -1681,21 +1627,16 @@ class _AstrologerShellState extends State<AstrologerShell> {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, color: Colors.black54),
+                const Icon(Icons.chevron_right),
               ],
             ),
           ),
         ),
         const SizedBox(height: 10),
-
-        // Today's Astromall Earnings | Pending Earnings
         InkWell(
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => AstromallOrdersScreen(astrologer: astro)),
-          ),
+          onTap: () => _switchTab(1, ordersSubTab: 3),
           borderRadius: BorderRadius.circular(14),
-          child: _whiteCard(
+          child: _surfaceCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1740,7 +1681,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
                         ],
                       ),
                     ),
-                    const Icon(Icons.chevron_right, color: Colors.black54),
+                    const Icon(Icons.chevron_right),
                   ],
                 ),
               ],
@@ -1748,15 +1689,13 @@ class _AstrologerShellState extends State<AstrologerShell> {
           ),
         ),
         const SizedBox(height: 18),
-
-        // Transactions Section (Matches "No Transactions Available" for Today, full ledger for other periods)
         if (showTodayEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 42),
             child: Center(
               child: Text(
                 'No Transactions Available',
-                style: TextStyle(fontSize: 14.5, color: Color(0xFF475569)),
+                style: TextStyle(fontSize: 14.5, color: Color(0xFF64748B)),
               ),
             ),
           )
@@ -1792,24 +1731,11 @@ class _AstrologerShellState extends State<AstrologerShell> {
   // ============================================================================
   Widget _buildNoticeTab(BuildContext context, AppState appState) {
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text('Partner Notices',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            TextButton(
-              onPressed: appState.markAllNoticesRead,
-              child: const Text('Mark All Read'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
         ...appState.notices.map(
           (n) => Card(
             margin: const EdgeInsets.only(bottom: 10),
-            color: n.isRead ? Colors.white : const Color(0xFFFFFBF0),
             child: ListTile(
               leading: CircleAvatar(
                 backgroundColor: const Color(0xFF0F172A),
@@ -1833,15 +1759,340 @@ class _AstrologerShellState extends State<AstrologerShell> {
   }
 
   // ============================================================================
+  // TAB 5: ASTROLOGER PROFILE MENU (Exact Match to Profile Screenshots)
+  // ============================================================================
+  Widget _buildProfileMenuTab(
+    BuildContext context,
+    AppState appState,
+    Astrologer astro,
+  ) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+      children: [
+        // Top Profile Summary Card
+        _surfaceCard(
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(2.5),
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    colors: [Color(0xFFFDE047), Color(0xFFE5B23E)],
+                  ),
+                ),
+                child: CircleAvatar(
+                  radius: 30,
+                  backgroundColor: Color(astro.accentColorValue),
+                  backgroundImage: (!kIsWeb &&
+                          astro.profileImagePath != null &&
+                          File(astro.profileImagePath!).existsSync())
+                      ? FileImage(File(astro.profileImagePath!))
+                      : null,
+                  child: (!kIsWeb &&
+                          astro.profileImagePath != null &&
+                          File(astro.profileImagePath!).existsSync())
+                      ? null
+                      : Text(
+                          astro.avatarInitials,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${astro.name} (${astro.partnerCode})',
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 16.5),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      astro.email,
+                      style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      astro.registeredPhone,
+                      style: TextStyle(fontSize: 12.5, color: Colors.grey.shade600),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.edit_note_outlined, size: 24),
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => AstrologerProfileEditScreen(astrologer: astro),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // Grouped Profile Actions Card
+        _surfaceCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              _profileMenuRow(
+                icon: Icons.account_circle,
+                iconColor: const Color(0xFFEF7472),
+                title: AppStrings.t(context, 'complete_profile'),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => AstrologerProfileEditScreen(astrologer: astro),
+                  ),
+                ),
+              ),
+              _profileMenuRow(
+                icon: Icons.account_balance_wallet,
+                iconColor: const Color(0xFF26A69A),
+                title: AppStrings.t(context, 'wallet'),
+                onTap: () => _switchTab(2),
+              ),
+              _profileMenuRow(
+                icon: Icons.headset_mic_outlined,
+                iconColor: const Color(0xFF4285F4),
+                title: AppStrings.t(context, 'support_chat'),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const SupportChatScreen()),
+                ),
+              ),
+              _profileMenuRow(
+                icon: Icons.live_tv,
+                iconColor: const Color(0xFFEF4444),
+                title: AppStrings.t(context, 'go_live_now'),
+                onTap: () => _launchLiveBroadcast(context, astro),
+              ),
+              _profileMenuRow(
+                icon: Icons.reviews_outlined,
+                iconColor: const Color(0xFFF59E0B),
+                title: AppStrings.t(context, 'my_reviews'),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => MyReviewsScreen(astrologer: astro)),
+                ),
+              ),
+              _profileMenuRow(
+                icon: Icons.support_agent,
+                iconColor: const Color(0xFF3B82F6),
+                title: AppStrings.t(context, 'assistant_chat'),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const AssistantChatScreen()),
+                ),
+              ),
+              _profileMenuRow(
+                icon: Icons.groups,
+                iconColor: const Color(0xFF2563EB),
+                title: AppStrings.t(context, 'my_community'),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => MyCommunityScreen(astrologer: astro)),
+                ),
+              ),
+              _profileMenuRow(
+                icon: Icons.campaign,
+                iconColor: const Color(0xFFC084FC),
+                title: AppStrings.t(context, 'introduction'),
+                badge: 'New',
+                onTap: () => _pickVideoIntroduction(context, appState, astro),
+              ),
+              _profileMenuRow(
+                icon: Icons.settings,
+                iconColor: const Color(0xFF3B82F6),
+                title: AppStrings.t(context, 'settings'),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => PartnerSettingsScreen(astrologer: astro)),
+                ),
+              ),
+              _profileToggleRow(
+                icon: Icons.nightlight_outlined,
+                iconColor: const Color(0xFFEF7472),
+                title: AppStrings.t(context, 'dark_mode'),
+                value: appState.isDarkMode,
+                onChanged: (v) => appState.toggleDarkMode(v),
+              ),
+              _profileToggleRow(
+                icon: Icons.person_add_alt_1_outlined,
+                iconColor: const Color(0xFFEF7472),
+                title: AppStrings.t(context, 'get_new_user_calls'),
+                showInfo: true,
+                value: astro.getNewUserCalls,
+                onChanged: (v) => appState.togglePartnerPreferences(
+                  astro.id,
+                  getNewUserCalls: v,
+                ),
+              ),
+              _profileToggleRow(
+                icon: Icons.help_outline,
+                iconColor: const Color(0xFFEF7472),
+                title: AppStrings.t(context, 'user_questions'),
+                value: astro.userQuestionsEnabled,
+                isLast: true,
+                onChanged: (v) => appState.togglePartnerPreferences(
+                  astro.id,
+                  userQuestionsEnabled: v,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Center(
+          child: Text(
+            'version 7.0.0',
+            style: TextStyle(fontSize: 13.5, color: Colors.grey.shade600),
+          ),
+        ),
+        const SizedBox(height: 10),
+        TextButton.icon(
+          onPressed: appState.logout,
+          icon: const Icon(Icons.logout, size: 18, color: Colors.red),
+          label: const Text('Switch Role / Logout',
+              style: TextStyle(color: Colors.red)),
+        ),
+      ],
+    );
+  }
+
+  Widget _profileMenuRow({
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+    String? badge,
+    required VoidCallback onTap,
+  }) {
+    return Column(
+      children: [
+        ListTile(
+          onTap: onTap,
+          leading: Icon(icon, color: iconColor, size: 23),
+          title: Row(
+            children: [
+              Flexible(
+                child: Text(title,
+                    style: const TextStyle(
+                        fontSize: 15, fontWeight: FontWeight.w500)),
+              ),
+              if (badge != null) ...[
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF2563EB),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    badge,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+        ),
+        Divider(height: 1, indent: 16, endIndent: 16, color: Colors.grey.shade200),
+      ],
+    );
+  }
+
+  Widget _profileToggleRow({
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+    bool showInfo = false,
+    bool isLast = false,
+  }) {
+    return Column(
+      children: [
+        ListTile(
+          leading: Icon(icon, color: iconColor, size: 23),
+          title: Row(
+            children: [
+              Flexible(
+                child: Text(title,
+                    style: const TextStyle(
+                        fontSize: 15, fontWeight: FontWeight.w500)),
+              ),
+              if (showInfo) ...[
+                const SizedBox(width: 6),
+                Icon(Icons.info_outline, size: 16, color: Colors.grey.shade600),
+              ],
+            ],
+          ),
+          trailing: Switch(
+            value: value,
+            activeThumbColor: const Color(0xFF16A34A),
+            onChanged: onChanged,
+          ),
+        ),
+        if (!isLast)
+          Divider(height: 1, indent: 16, endIndent: 16, color: Colors.grey.shade200),
+      ],
+    );
+  }
+
+  // ============================================================================
   // HELPER WIDGETS & DIALOGS
   // ============================================================================
-  Widget _whiteCard({required Widget child, Color? borderColor}) {
+  void _launchLiveBroadcast(BuildContext context, Astrologer astro) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LiveRoomScreen(
+          session: LiveSessionItem(
+            id: 'live_host_${astro.id}',
+            title: 'Live Q&A with ${astro.name}',
+            host: astro,
+            initialViewers: 42,
+            topicTag: astro.specialties.isNotEmpty ? astro.specialties.first : 'Vedic',
+            streamProvider: 'agora',
+          ),
+          onOpenWallet: () => _switchTab(2),
+          isBroadcaster: true,
+        ),
+      ),
+    );
+  }
+
+  Widget _surfaceCard({
+    required Widget child,
+    Color? borderColor,
+    EdgeInsetsGeometry padding = const EdgeInsets.all(14),
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: padding,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: borderColor ?? Colors.grey.shade200),
+        border: Border.all(
+          color: borderColor ?? (isDark ? Colors.white12 : Colors.grey.shade200),
+        ),
       ),
       child: child,
     );
@@ -1854,6 +2105,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
     required String stamp,
     required ValueChanged<bool> onChanged,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Row(
       children: [
         Expanded(
@@ -1865,7 +2117,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
               Text(
                 '₹${rate.toStringAsFixed(1)}/min',
-                style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
+                style: TextStyle(fontSize: 12.5, color: Colors.grey.shade600),
               ),
             ],
           ),
@@ -1879,13 +2131,10 @@ class _AstrologerShellState extends State<AstrologerShell> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
-            color: const Color(0xFFF3F4F6),
+            color: isDark ? Colors.white10 : const Color(0xFFF3F4F6),
             borderRadius: BorderRadius.circular(8),
           ),
-          child: Text(
-            stamp,
-            style: const TextStyle(fontSize: 11, color: Color(0xFF334155)),
-          ),
+          child: Text(stamp, style: const TextStyle(fontSize: 11)),
         ),
       ],
     );
@@ -1897,15 +2146,16 @@ class _AstrologerShellState extends State<AstrologerShell> {
     required Color circleBg,
     required VoidCallback onTap,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Theme.of(context).cardColor,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.grey.shade200),
+          border: Border.all(color: isDark ? Colors.white12 : Colors.grey.shade200),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -1924,7 +2174,6 @@ class _AstrologerShellState extends State<AstrologerShell> {
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
-                color: Color(0xFF1E293B),
                 height: 1.15,
               ),
             ),
@@ -2027,7 +2276,8 @@ class _AstrologerShellState extends State<AstrologerShell> {
               '${astro.monthlyEarningLabel} — Partner Invoice',
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
             ),
-            Text('Partner: ${astro.realName} (Display: ${astro.name}, ID: ${astro.partnerCode})',
+            Text(
+                'Partner: ${astro.realName} (Display: ${astro.name}, ID: ${astro.partnerCode})',
                 style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
             const Divider(height: 22),
             _invRow('Gross Consultations Value', '₹${gross.toStringAsFixed(2)}'),
