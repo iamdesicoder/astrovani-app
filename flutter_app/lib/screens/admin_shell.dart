@@ -406,7 +406,7 @@ class _AdminShellState extends State<AdminShell> {
               ),
             ),
             subtitle: Text(
-              '₹${a.ratePerMin.toStringAsFixed(0)}/min • Comm: ${a.commissionPercent.toStringAsFixed(0)}% • ${a.status.name.toUpperCase()}',
+              'Chat/Call ₹${a.ratePerMin.toStringAsFixed(0)}/m • PO@5: ${a.po5OfferEnabled ? "ON" : "OFF"} • ${a.effectiveStatus.name.toUpperCase()}',
               style: const TextStyle(fontSize: 12),
             ),
             trailing: Switch(
@@ -495,7 +495,7 @@ class _AdminShellState extends State<AdminShell> {
         ),
         if (appState.ceoFeedbacks.isNotEmpty) ...[
           const SizedBox(height: 18),
-          Text('CEO Office Partner Feedback (\${appState.ceoFeedbacks.length})',
+          Text('CEO Office Partner Feedback (${appState.ceoFeedbacks.length})',
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           ...appState.ceoFeedbacks.map(
@@ -506,7 +506,7 @@ class _AdminShellState extends State<AdminShell> {
                   backgroundColor: Color(0xFF0F172A),
                   child: Icon(Icons.feedback_outlined, color: Color(0xFFF4C44E), size: 18),
                 ),
-                title: Text('\${fb.astrologerName} (ID: \${fb.partnerCode})',
+                title: Text('${fb.astrologerName} (ID: ${fb.partnerCode})',
                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
                 subtitle: Text(fb.message, style: const TextStyle(fontSize: 12.5)),
               ),

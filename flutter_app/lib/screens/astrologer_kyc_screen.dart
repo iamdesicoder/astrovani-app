@@ -268,12 +268,12 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
     }
 
     if (step == 1) {
-      final aadhaarDigits = _aadhaarCtrl.text.replaceAll(RegExp(r'\D'), '');
+      final govtId = _govtIdCtrl.text.trim();
       final pan = _panCtrl.text.trim().toUpperCase();
       final panRegex = RegExp(r'^[A-Z]{5}[0-9]{4}[A-Z]$');
 
-      if (aadhaarDigits.length != 12) {
-        _showSnack('Enter a valid 12-digit Aadhaar Number.');
+      if (govtId.length < 6) {
+        _showSnack('Enter a valid Government Photo ID Number.');
         return false;
       }
       if (!panRegex.hasMatch(pan)) {
