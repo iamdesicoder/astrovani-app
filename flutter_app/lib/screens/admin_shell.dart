@@ -493,6 +493,50 @@ class _AdminShellState extends State<AdminShell> {
             ),
           ),
         ),
+        if (appState.priceChangeRequests.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          Text('Partner Price Change Requests (${appState.priceChangeRequests.length})',
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          ...appState.priceChangeRequests.map(
+            (pr) => Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: Color(0xFFFFF8E1),
+                  child: Icon(Icons.currency_rupee, color: Color(0xFFB8860B), size: 18),
+                ),
+                title: Text('${pr.astrologerName} (ID: ${pr.partnerCode})',
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                subtitle: Text(
+                    'Chat ₹${pr.requestedChatRate.toStringAsFixed(0)} • Call ₹${pr.requestedCallRate.toStringAsFixed(0)} • Video ₹${pr.requestedVideoRate.toStringAsFixed(0)}\n${pr.reason}',
+                    style: const TextStyle(fontSize: 12)),
+                isThreeLine: true,
+              ),
+            ),
+          ),
+        ],
+        if (appState.supportTickets.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          Text('Partner Support Tickets (${appState.supportTickets.length})',
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          ...appState.supportTickets.map(
+            (tk) => Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: Color(0xFFFFEFEA),
+                  child: Icon(Icons.support_agent, color: Color(0xFFD94A3D), size: 18),
+                ),
+                title: Text(tk.subject,
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                subtitle: Text(tk.messages.first, style: const TextStyle(fontSize: 12)),
+                trailing: Chip(label: Text(tk.status, style: const TextStyle(fontSize: 11))),
+              ),
+            ),
+          ),
+        ],
         if (appState.ceoFeedbacks.isNotEmpty) ...[
           const SizedBox(height: 18),
           Text('CEO Office Partner Feedback (${appState.ceoFeedbacks.length})',

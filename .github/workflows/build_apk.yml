@@ -1,4 +1,4 @@
-name: Build Astro With You v5 Android APK
+name: Build Astro With You v6 Android APK
 
 on:
   push:
@@ -86,10 +86,10 @@ jobs:
         working-directory: build_workspace
         run: |
           flutter build apk --release
-          cp build/app/outputs/flutter-apk/app-release.apk ../AstroWithYou-v5.apk
+          cp build/app/outputs/flutter-apk/app-release.apk ../AstroWithYou-v6.apk
 
       - name: Upload direct APK download
         uses: actions/upload-artifact@v7
         with:
-          path: AstroWithYou-v5.apk
+          path: AstroWithYou-v6.apk
           archive: false

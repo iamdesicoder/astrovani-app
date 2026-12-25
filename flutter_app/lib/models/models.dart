@@ -235,8 +235,11 @@ class PerformanceMetrics {
 class Astrologer {
   final String id;
   final String partnerCode;
-  final String name;
+  final String name; // Display Name (e.g. Naitik / Acharya Raghav Sharma)
+  final String realName; // Real legal name (e.g. Pramod Bhardwaj)
   final String email;
+  final String registeredPhone;
+  final String primaryPhone;
   final String bio;
   final List<String> specialties;
   final List<String> languages;
@@ -255,6 +258,38 @@ class Astrologer {
   final int accentColorValue;
   final double walletEarnings;
 
+  // Extended Profile Details (Basic, Qualification, Social Media, Bank & Billing)
+  final String dob;
+  final String tob;
+  final String pob;
+  final String faith;
+  final String currentAddress;
+  final String city;
+  final String pincode;
+  final String highestQualification;
+  final String degreeDiploma;
+  final String collegeUniversity;
+  final String astrologyInstitute;
+  final String instagramLink;
+  final String facebookLink;
+  final String linkedinLink;
+  final String youtubeLink;
+  final String websiteLink;
+  final String bankAccountNumber;
+  final String ifscCode;
+  final String billingAddress;
+  final String defaultChatMessage;
+
+  // Wallet Dashboard KPIs
+  final double walletLast3Months;
+  final double walletMonthly;
+  final double walletWeekly;
+  final int partnerRank;
+  final double todayAstromallEarnings;
+  final double todayAstromallPending;
+  final int flaggedReviewsUsed;
+
+  // Partner Home Controls
   final bool chatEnabled;
   final bool callEnabled;
   final bool videoCallEnabled;
@@ -278,7 +313,10 @@ class Astrologer {
     required this.id,
     this.partnerCode = '14731',
     required this.name,
+    String? realName,
     required this.email,
+    this.registeredPhone = '+917011509225',
+    this.primaryPhone = '+917011509225',
     required this.bio,
     required this.specialties,
     required this.languages,
@@ -296,6 +334,34 @@ class Astrologer {
     this.profileImagePath,
     required this.accentColorValue,
     this.walletEarnings = 0.0,
+    this.dob = '7-May-1983',
+    this.tob = '',
+    this.pob = 'Delhi',
+    this.faith = 'Hindu',
+    this.currentAddress = 'New Delhi',
+    this.city = 'Delhi, India',
+    this.pincode = '110093',
+    this.highestQualification = 'Post Graduated',
+    this.degreeDiploma = 'B.com',
+    this.collegeUniversity = 'Delhi University',
+    this.astrologyInstitute = 'Bhartiya Vidhya Bhawan',
+    this.instagramLink = 'Jparamarsh',
+    this.facebookLink = 'Jyotish paramarsh',
+    this.linkedinLink = 'No',
+    this.youtubeLink = 'Jyotish premi astro with you',
+    this.websiteLink = 'www.astrowithyou.com',
+    this.bankAccountNumber = 'HDFC ****4921',
+    this.ifscCode = 'HDFC0000240',
+    this.billingAddress = 'Delhi, India - 110093',
+    this.defaultChatMessage =
+        'Namaste! Welcome to Astro With You. Please share your question and I will analyze your birth chart right away.',
+    this.walletLast3Months = 26455,
+    this.walletMonthly = 5936,
+    this.walletWeekly = 1657,
+    this.partnerRank = 6201,
+    this.todayAstromallEarnings = 0,
+    this.todayAstromallPending = 0,
+    this.flaggedReviewsUsed = 0,
     this.chatEnabled = true,
     this.callEnabled = true,
     this.videoCallEnabled = true,
@@ -314,7 +380,8 @@ class Astrologer {
     this.monthlyEarningLabel = 'NOVEMBER Earning',
     this.preferredUiLanguage = 'English',
     this.performance = const PerformanceMetrics(),
-  })  : callRatePerMin = callRatePerMin ?? ratePerMin,
+  })  : realName = realName ?? name,
+        callRatePerMin = callRatePerMin ?? ratePerMin,
         videoRatePerMin = videoRatePerMin ?? ratePerMin;
 
   bool get isAnyChannelOnline =>
@@ -333,6 +400,10 @@ class Astrologer {
   }
 
   Astrologer copyWith({
+    String? name,
+    String? realName,
+    String? registeredPhone,
+    String? primaryPhone,
     double? ratePerMin,
     double? callRatePerMin,
     double? videoRatePerMin,
@@ -342,6 +413,27 @@ class Astrologer {
     double? walletEarnings,
     int? totalOrders,
     String? profileImagePath,
+    String? dob,
+    String? tob,
+    String? pob,
+    String? faith,
+    String? currentAddress,
+    String? city,
+    String? pincode,
+    String? highestQualification,
+    String? degreeDiploma,
+    String? collegeUniversity,
+    String? astrologyInstitute,
+    String? instagramLink,
+    String? facebookLink,
+    String? linkedinLink,
+    String? youtubeLink,
+    String? websiteLink,
+    String? bankAccountNumber,
+    String? ifscCode,
+    String? billingAddress,
+    String? defaultChatMessage,
+    int? flaggedReviewsUsed,
     bool? chatEnabled,
     bool? callEnabled,
     bool? videoCallEnabled,
@@ -362,8 +454,11 @@ class Astrologer {
     return Astrologer(
       id: id,
       partnerCode: partnerCode,
-      name: name,
+      name: name ?? this.name,
+      realName: realName ?? this.realName,
       email: email,
+      registeredPhone: registeredPhone ?? this.registeredPhone,
+      primaryPhone: primaryPhone ?? this.primaryPhone,
       bio: bio,
       specialties: specialties,
       languages: languages,
@@ -381,6 +476,33 @@ class Astrologer {
       profileImagePath: profileImagePath ?? this.profileImagePath,
       accentColorValue: accentColorValue,
       walletEarnings: walletEarnings ?? this.walletEarnings,
+      dob: dob ?? this.dob,
+      tob: tob ?? this.tob,
+      pob: pob ?? this.pob,
+      faith: faith ?? this.faith,
+      currentAddress: currentAddress ?? this.currentAddress,
+      city: city ?? this.city,
+      pincode: pincode ?? this.pincode,
+      highestQualification: highestQualification ?? this.highestQualification,
+      degreeDiploma: degreeDiploma ?? this.degreeDiploma,
+      collegeUniversity: collegeUniversity ?? this.collegeUniversity,
+      astrologyInstitute: astrologyInstitute ?? this.astrologyInstitute,
+      instagramLink: instagramLink ?? this.instagramLink,
+      facebookLink: facebookLink ?? this.facebookLink,
+      linkedinLink: linkedinLink ?? this.linkedinLink,
+      youtubeLink: youtubeLink ?? this.youtubeLink,
+      websiteLink: websiteLink ?? this.websiteLink,
+      bankAccountNumber: bankAccountNumber ?? this.bankAccountNumber,
+      ifscCode: ifscCode ?? this.ifscCode,
+      billingAddress: billingAddress ?? this.billingAddress,
+      defaultChatMessage: defaultChatMessage ?? this.defaultChatMessage,
+      walletLast3Months: walletLast3Months,
+      walletMonthly: walletMonthly,
+      walletWeekly: walletWeekly,
+      partnerRank: partnerRank,
+      todayAstromallEarnings: todayAstromallEarnings,
+      todayAstromallPending: todayAstromallPending,
+      flaggedReviewsUsed: flaggedReviewsUsed ?? this.flaggedReviewsUsed,
       chatEnabled: chatEnabled ?? this.chatEnabled,
       callEnabled: callEnabled ?? this.callEnabled,
       videoCallEnabled: videoCallEnabled ?? this.videoCallEnabled,
@@ -402,6 +524,322 @@ class Astrologer {
       performance: performance ?? this.performance,
     );
   }
+}
+
+class OrderRecord {
+  final String id;
+  final String orderCode;
+  final String customerName;
+  final String userCode;
+  final String customerGender;
+  final String customerDob;
+  final String customerPob;
+  final String timeRange;
+  final String astrologerName;
+  final SessionChannel channel;
+  final int durationMins;
+  final double ratePerMin;
+  final String offerLabel;
+  final double totalAmount;
+  final double partnerEarning;
+  final String status; // 'Completed', 'Missed'
+  final bool isLoyal;
+  final bool isRepeat;
+  final bool isIndian;
+  final bool isFavorite;
+  final bool refundRequested;
+  final String partnerNote;
+  final DateTime completedAt;
+
+  const OrderRecord({
+    required this.id,
+    this.orderCode = '1798119962829964',
+    required this.customerName,
+    this.userCode = 'AWY-YD324WVL',
+    this.customerGender = 'Female',
+    this.customerDob = '22-September-1979, 10:45 AM',
+    this.customerPob = 'New Delhi, India',
+    this.timeRange = '07:16–07:21 PM',
+    required this.astrologerName,
+    required this.channel,
+    required this.durationMins,
+    this.ratePerMin = 10.0,
+    this.offerLabel = 'Loyal User Offer (25.0%)',
+    required this.totalAmount,
+    required this.partnerEarning,
+    required this.status,
+    this.isLoyal = true,
+    this.isRepeat = true,
+    this.isIndian = true,
+    this.isFavorite = false,
+    this.refundRequested = false,
+    this.partnerNote = '',
+    required this.completedAt,
+  });
+
+  OrderRecord copyWith({
+    bool? isFavorite,
+    bool? refundRequested,
+    String? partnerNote,
+  }) =>
+      OrderRecord(
+        id: id,
+        orderCode: orderCode,
+        customerName: customerName,
+        userCode: userCode,
+        customerGender: customerGender,
+        customerDob: customerDob,
+        customerPob: customerPob,
+        timeRange: timeRange,
+        astrologerName: astrologerName,
+        channel: channel,
+        durationMins: durationMins,
+        ratePerMin: ratePerMin,
+        offerLabel: offerLabel,
+        totalAmount: totalAmount,
+        partnerEarning: partnerEarning,
+        status: status,
+        isLoyal: isLoyal,
+        isRepeat: isRepeat,
+        isIndian: isIndian,
+        isFavorite: isFavorite ?? this.isFavorite,
+        refundRequested: refundRequested ?? this.refundRequested,
+        partnerNote: partnerNote ?? this.partnerNote,
+        completedAt: completedAt,
+      );
+}
+
+class AstromallOrder {
+  final String id;
+  final String orderId;
+  final String customerName;
+  final String userCode;
+  final String productName;
+  final int quantity;
+  final double partnerEarning;
+  final String status; // 'CLOSED', 'PENDING'
+  final bool isIndian;
+  final bool isFavorite;
+  final String orderedAtLabel;
+
+  const AstromallOrder({
+    required this.id,
+    required this.orderId,
+    required this.customerName,
+    required this.userCode,
+    required this.productName,
+    required this.quantity,
+    required this.partnerEarning,
+    this.status = 'CLOSED',
+    this.isIndian = true,
+    this.isFavorite = false,
+    required this.orderedAtLabel,
+  });
+
+  AstromallOrder copyWith({bool? isFavorite}) => AstromallOrder(
+        id: id,
+        orderId: orderId,
+        customerName: customerName,
+        userCode: userCode,
+        productName: productName,
+        quantity: quantity,
+        partnerEarning: partnerEarning,
+        status: status,
+        isIndian: isIndian,
+        isFavorite: isFavorite ?? this.isFavorite,
+        orderedAtLabel: orderedAtLabel,
+      );
+}
+
+class AssistantThread {
+  final String id;
+  final String customerName;
+  final String userCode;
+  final String lastMessage;
+  final String timestampLabel;
+  final bool isLoyal;
+  final bool isFavorite;
+  final bool isActiveUser; // true = Active Users tab, false = Connect Again tab
+  final List<String> messages;
+
+  const AssistantThread({
+    required this.id,
+    required this.customerName,
+    required this.userCode,
+    required this.lastMessage,
+    required this.timestampLabel,
+    this.isLoyal = false,
+    this.isFavorite = false,
+    this.isActiveUser = true,
+    this.messages = const [],
+  });
+
+  AssistantThread copyWith({
+    String? lastMessage,
+    String? timestampLabel,
+    bool? isFavorite,
+    List<String>? messages,
+  }) =>
+      AssistantThread(
+        id: id,
+        customerName: customerName,
+        userCode: userCode,
+        lastMessage: lastMessage ?? this.lastMessage,
+        timestampLabel: timestampLabel ?? this.timestampLabel,
+        isLoyal: isLoyal,
+        isFavorite: isFavorite ?? this.isFavorite,
+        isActiveUser: isActiveUser,
+        messages: messages ?? this.messages,
+      );
+}
+
+class CommunityFollower {
+  final String id;
+  final String name;
+  final String userCode;
+  final String followedDate;
+  final bool isFavourite;
+  final bool isAlwaysOnline;
+  final int avatarColor;
+
+  const CommunityFollower({
+    required this.id,
+    required this.name,
+    required this.userCode,
+    required this.followedDate,
+    this.isFavourite = false,
+    this.isAlwaysOnline = false,
+    required this.avatarColor,
+  });
+
+  CommunityFollower copyWith({bool? isFavourite, bool? isAlwaysOnline}) =>
+      CommunityFollower(
+        id: id,
+        name: name,
+        userCode: userCode,
+        followedDate: followedDate,
+        isFavourite: isFavourite ?? this.isFavourite,
+        isAlwaysOnline: isAlwaysOnline ?? this.isAlwaysOnline,
+        avatarColor: avatarColor,
+      );
+}
+
+class PartnerOffer {
+  final String id;
+  final String title; // e.g. '75% off', '20% off', '50% off (Happy Hours)'
+  final int discountPercent;
+  final bool isActive;
+  final String? startTimeLabel;
+  final double baseRate;
+  final double newUserRate;
+  final double newUserYourShare;
+  final double newUserPlatformShare;
+  final double loyalUserRate;
+  final double loyalUserYourShare;
+  final double loyalUserPlatformShare;
+
+  const PartnerOffer({
+    required this.id,
+    required this.title,
+    required this.discountPercent,
+    required this.isActive,
+    this.startTimeLabel,
+    required this.baseRate,
+    required this.newUserRate,
+    required this.newUserYourShare,
+    required this.newUserPlatformShare,
+    required this.loyalUserRate,
+    required this.loyalUserYourShare,
+    required this.loyalUserPlatformShare,
+  });
+
+  PartnerOffer copyWith({bool? isActive, String? startTimeLabel}) => PartnerOffer(
+        id: id,
+        title: title,
+        discountPercent: discountPercent,
+        isActive: isActive ?? this.isActive,
+        startTimeLabel: startTimeLabel ?? this.startTimeLabel,
+        baseRate: baseRate,
+        newUserRate: newUserRate,
+        newUserYourShare: newUserYourShare,
+        newUserPlatformShare: newUserPlatformShare,
+        loyalUserRate: loyalUserRate,
+        loyalUserYourShare: loyalUserYourShare,
+        loyalUserPlatformShare: loyalUserPlatformShare,
+      );
+}
+
+class OfferHistoryRecord {
+  final String id;
+  final String offerTitle; // '50% off', '20% off', '75% off'
+  final String startTime;
+  final String endTime;
+  final bool isInProgress;
+
+  const OfferHistoryRecord({
+    required this.id,
+    required this.offerTitle,
+    required this.startTime,
+    required this.endTime,
+    this.isInProgress = false,
+  });
+
+  OfferHistoryRecord copyWith({String? endTime, bool? isInProgress}) =>
+      OfferHistoryRecord(
+        id: id,
+        offerTitle: offerTitle,
+        startTime: startTime,
+        endTime: endTime ?? this.endTime,
+        isInProgress: isInProgress ?? this.isInProgress,
+      );
+}
+
+class SupportTicket {
+  final String id;
+  final String subject;
+  final String status; // 'Open', 'Resolved'
+  final DateTime createdAt;
+  final List<String> messages;
+
+  const SupportTicket({
+    required this.id,
+    required this.subject,
+    this.status = 'Open',
+    required this.createdAt,
+    required this.messages,
+  });
+
+  SupportTicket copyWith({List<String>? messages, String? status}) => SupportTicket(
+        id: id,
+        subject: subject,
+        status: status ?? this.status,
+        createdAt: createdAt,
+        messages: messages ?? this.messages,
+      );
+}
+
+class PriceChangeRequest {
+  final String id;
+  final String astrologerName;
+  final String partnerCode;
+  final double requestedChatRate;
+  final double requestedCallRate;
+  final double requestedVideoRate;
+  final String reason;
+  final String status; // 'Pending', 'Approved'
+  final DateTime createdAt;
+
+  const PriceChangeRequest({
+    required this.id,
+    required this.astrologerName,
+    required this.partnerCode,
+    required this.requestedChatRate,
+    required this.requestedCallRate,
+    required this.requestedVideoRate,
+    required this.reason,
+    this.status = 'Pending',
+    required this.createdAt,
+  });
 }
 
 class PaidSessionLead {
@@ -475,23 +913,52 @@ class WaitlistEntry {
 class SuggestedRemedy {
   final String id;
   final String customerName;
+  final String userCode;
   final String astrologerName;
   final String remedyTitle;
   final String category;
   final String details;
   final double? priceInr;
+  final bool isPaidRemedy;
+  final bool isBooked;
+  final String? performBy;
+  final String? poojaScheduled;
+  final bool isStarred;
   final DateTime createdAt;
 
   const SuggestedRemedy({
     required this.id,
     required this.customerName,
+    this.userCode = 'AWY-GN2X47M',
     required this.astrologerName,
     required this.remedyTitle,
     required this.category,
     required this.details,
     this.priceInr,
+    this.isPaidRemedy = true,
+    this.isBooked = true,
+    this.performBy,
+    this.poojaScheduled,
+    this.isStarred = true,
     required this.createdAt,
   });
+
+  SuggestedRemedy copyWith({bool? isStarred, bool? isBooked}) => SuggestedRemedy(
+        id: id,
+        customerName: customerName,
+        userCode: userCode,
+        astrologerName: astrologerName,
+        remedyTitle: remedyTitle,
+        category: category,
+        details: details,
+        priceInr: priceInr,
+        isPaidRemedy: isPaidRemedy,
+        isBooked: isBooked ?? this.isBooked,
+        performBy: performBy,
+        poojaScheduled: poojaScheduled,
+        isStarred: isStarred ?? this.isStarred,
+        createdAt: createdAt,
+      );
 }
 
 class AstroReview {
@@ -499,9 +966,11 @@ class AstroReview {
   final String astrologerId;
   final String customerName;
   final double rating;
-  final String channel;
+  final String channel; // 'Call', 'Chat', 'Astromall'
   final String comment;
   final String? partnerReply;
+  final bool isPinned;
+  final bool isFlagged;
   final DateTime createdAt;
 
   const AstroReview({
@@ -512,10 +981,17 @@ class AstroReview {
     required this.channel,
     required this.comment,
     this.partnerReply,
+    this.isPinned = false,
+    this.isFlagged = false,
     required this.createdAt,
   });
 
-  AstroReview copyWith({String? partnerReply}) => AstroReview(
+  AstroReview copyWith({
+    String? partnerReply,
+    bool? isPinned,
+    bool? isFlagged,
+  }) =>
+      AstroReview(
         id: id,
         astrologerId: astrologerId,
         customerName: customerName,
@@ -523,6 +999,8 @@ class AstroReview {
         channel: channel,
         comment: comment,
         partnerReply: partnerReply ?? this.partnerReply,
+        isPinned: isPinned ?? this.isPinned,
+        isFlagged: isFlagged ?? this.isFlagged,
         createdAt: createdAt,
       );
 }
@@ -641,30 +1119,6 @@ class IncomingChatRequest {
     this.isPo5 = false,
     this.channel = SessionChannel.chat,
     required this.requestedAt,
-  });
-}
-
-class OrderRecord {
-  final String id;
-  final String customerName;
-  final String astrologerName;
-  final SessionChannel channel;
-  final int durationMins;
-  final double totalAmount;
-  final double partnerEarning;
-  final String status;
-  final DateTime completedAt;
-
-  const OrderRecord({
-    required this.id,
-    required this.customerName,
-    required this.astrologerName,
-    required this.channel,
-    required this.durationMins,
-    required this.totalAmount,
-    required this.partnerEarning,
-    required this.status,
-    required this.completedAt,
   });
 }
 

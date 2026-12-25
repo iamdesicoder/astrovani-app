@@ -26,9 +26,20 @@ class AppState extends ChangeNotifier {
   final List<AstroReview> _reviews = List<AstroReview>.from(MockData.initialReviews);
   final List<PartnerNotice> _notices = List<PartnerNotice>.from(MockData.initialNotices);
   final List<OrderRecord> _orderHistory = List<OrderRecord>.from(MockData.initialOrderHistory);
+  final List<AstromallOrder> _astromallOrders =
+      List<AstromallOrder>.from(MockData.initialAstromallOrders);
+  final List<AssistantThread> _assistantThreads =
+      List<AssistantThread>.from(MockData.initialAssistantThreads);
+  final List<CommunityFollower> _followers =
+      List<CommunityFollower>.from(MockData.initialFollowers);
+  final List<PartnerOffer> _partnerOffers = List<PartnerOffer>.from(MockData.initialOffers);
+  final List<OfferHistoryRecord> _offerHistory =
+      List<OfferHistoryRecord>.from(MockData.initialOfferHistory);
   final List<CommunityPost> _communityPosts =
       List<CommunityPost>.from(MockData.initialCommunityPosts);
   final List<CeoFeedback> _ceoFeedbacks = [];
+  final List<SupportTicket> _supportTickets = [];
+  final List<PriceChangeRequest> _priceChangeRequests = [];
 
   final List<BirthProfile> _birthProfiles = [
     BirthProfile(
@@ -54,6 +65,7 @@ class AppState extends ChangeNotifier {
     ),
   ];
 
+  // Getters
   bool get isLoggedIn => _isLoggedIn;
   UserRole get currentRole => _currentRole;
   String get userName => _userName;
@@ -87,10 +99,24 @@ class AppState extends ChangeNotifier {
   List<AstroReview> get reviews => List.unmodifiable(_reviews);
   List<PartnerNotice> get notices => List.unmodifiable(_notices);
   List<OrderRecord> get orderHistory => List.unmodifiable(_orderHistory);
+  List<AstromallOrder> get astromallOrders => List.unmodifiable(_astromallOrders);
+  List<AssistantThread> get assistantThreads => List.unmodifiable(_assistantThreads);
+  List<CommunityFollower> get followers => List.unmodifiable(_followers);
+  List<PartnerOffer> get partnerOffers => List.unmodifiable(_partnerOffers);
+  List<OfferHistoryRecord> get offerHistory => List.unmodifiable(_offerHistory);
   List<CommunityPost> get communityPosts => List.unmodifiable(_communityPosts);
   List<CeoFeedback> get ceoFeedbacks => List.unmodifiable(_ceoFeedbacks);
+  List<SupportTicket> get supportTickets => List.unmodifiable(_supportTickets);
+  List<PriceChangeRequest> get priceChangeRequests => List.unmodifiable(_priceChangeRequests);
   List<BirthProfile> get birthProfiles => List.unmodifiable(_birthProfiles);
   List<WalletTransaction> get transactions => List.unmodifiable(_transactions);
+
+  PartnerOffer? get activePartnerOffer {
+    for (final o in _partnerOffers) {
+      if (o.isActive) return o;
+    }
+    return null;
+  }
 
   int get pendingKycCount =>
       _kycApplications.where((a) => a.status == KycStatus.pending).length;
@@ -240,6 +266,278 @@ class AppState extends ChangeNotifier {
     );
   }
 
+  void setDefaultChatMessage(String astroId, String msg) {
+    _updateAstro(astroId, (a) => a.copyWith(defaultChatMessage: msg.trim()));
+  }
+
+  // --- DEEP SUB-SCREEN MUTATORS (v6) ---
+  void toggleOrderFavorite(String orderId) {
+    final idx = _orderHistory.indexWhere((o) => o.id == orderId);
+    if (idx == -1) return;
+    _orderHistory[idx] =
+        _orderHistory[idx].copyWith(isFavorite: !_orderHistory[idx].isFavorite);
+    notifyListeners();
+  }
+
+  void requestOrderRefund(String orderId) {
+    final idx = _orderHistory.indexWhere((o) => o.id == orderId);
+    if (idx == -1) return;
+    _orderHistory[idx] = _orderHistory[idx].copyWith(refundRequested: true);
+    notifyListeners();
+  }
+
+  void saveOrderNote(String orderId, String note) {
+    final idx = _orderHistory.indexWhere((o) => o.id == orderId);
+    if (idx == -1) return;
+    _orderHistory[idx] = _orderHistory[idx].copyWith(partnerNote: note.trim());
+    notifyListeners();
+  }
+
+  void toggleAstromallOrderFavorite(String orderId) {
+    final idx = _astromallOrders.indexWhere((o) => o.id == orderId);
+    if (idx == -1) return;
+    _astromallOrders[idx] = _astromallOrders[idx]
+        .copyWith(isFavorite: !_astromallOrders[idx].isFavorite);
+    notifyListeners();
+  }
+
+  void toggleAssistantFavorite(String threadId) {
+    final idx = _assistantThreads.indexWhere((t) => t.id == threadId);
+    if (idx == -1) return;
+    _assistantThreads[idx] = _assistantThreads[idx]
+        .copyWith(isFavorite: !_assistantThreads[idx].isFavorite);
+    notifyListeners();
+  }
+
+  void sendAssistantMessage(String threadId, String text) {
+    final idx = _assistantThreads.indexWhere((t) => t.id == threadId);
+    if (idx == -1) return;
+    final t = _assistantThreads[idx];
+    final nextMsgs = List<String>.from(t.messages)..add('Assistant: $text');
+    _assistantThreads[idx] = t.copyWith(
+      lastMessage: text,
+      timestampLabel: DateFormat('dd MMM yy, hh:mm a').format(DateTime.now()),
+      messages: nextMsgs,
+    );
+    notifyListeners();
+  }
+
+  AssistantThread ensureAssistantThread({
+    required String customerName,
+    required String userCode,
+    bool isLoyal = false,
+  }) {
+    final existingIdx = _assistantThreads.indexWhere(
+      (t) => t.userCode.toLowerCase() == userCode.toLowerCase(),
+    );
+    if (existingIdx != -1) return _assistantThreads[existingIdx];
+    final created = AssistantThread(
+      id: 'asst_${DateTime.now().millisecondsSinceEpoch}',
+      customerName: customerName,
+      userCode: userCode,
+      lastMessage: 'Started Assistant Chat',
+      timestampLabel: DateFormat('dd MMM yy, hh:mm a').format(DateTime.now()),
+      isLoyal: isLoyal,
+      isActiveUser: true,
+      messages: ['System: Assistant thread opened with $customerName ($userCode).'],
+    );
+    _assistantThreads.insert(0, created);
+    notifyListeners();
+    return created;
+  }
+
+  void toggleRemedyStar(String remedyId) {
+    final idx = _remedies.indexWhere((r) => r.id == remedyId);
+    if (idx == -1) return;
+    _remedies[idx] = _remedies[idx].copyWith(isStarred: !_remedies[idx].isStarred);
+    notifyListeners();
+  }
+
+  void deleteRemedy(String remedyId) {
+    _remedies.removeWhere((r) => r.id == remedyId);
+    notifyListeners();
+  }
+
+  void toggleFollowerFavourite(String followerId) {
+    final idx = _followers.indexWhere((f) => f.id == followerId);
+    if (idx == -1) return;
+    _followers[idx] =
+        _followers[idx].copyWith(isFavourite: !_followers[idx].isFavourite);
+    notifyListeners();
+  }
+
+  void togglePartnerOffer(String offerId, bool active) {
+    final nowFmt = DateFormat('dd MMM yyyy , hh:mm a').format(DateTime.now());
+    for (int i = 0; i < _partnerOffers.length; i++) {
+      final o = _partnerOffers[i];
+      if (o.id == offerId) {
+        _partnerOffers[i] = o.copyWith(
+          isActive: active,
+          startTimeLabel: active ? nowFmt : o.startTimeLabel,
+        );
+        final shortTitle = '${o.discountPercent}% off';
+        if (active) {
+          _offerHistory.insert(
+            0,
+            OfferHistoryRecord(
+              id: 'oh_${DateTime.now().millisecondsSinceEpoch}',
+              offerTitle: shortTitle,
+              startTime: nowFmt,
+              endTime: 'Currently active',
+              isInProgress: true,
+            ),
+          );
+        } else {
+          final hIdx = _offerHistory
+              .indexWhere((h) => h.isInProgress && h.offerTitle == shortTitle);
+          if (hIdx != -1) {
+            _offerHistory[hIdx] = _offerHistory[hIdx].copyWith(
+              endTime: nowFmt,
+              isInProgress: false,
+            );
+          }
+        }
+      } else if (active && o.isActive) {
+        // Only one primary percentage offer active at a time
+        _partnerOffers[i] = o.copyWith(isActive: false);
+        final shortTitle = '${o.discountPercent}% off';
+        final hIdx = _offerHistory
+            .indexWhere((h) => h.isInProgress && h.offerTitle == shortTitle);
+        if (hIdx != -1) {
+          _offerHistory[hIdx] = _offerHistory[hIdx].copyWith(
+            endTime: nowFmt,
+            isInProgress: false,
+          );
+        }
+      }
+    }
+    notifyListeners();
+  }
+
+  void toggleReviewPin(String reviewId) {
+    final idx = _reviews.indexWhere((r) => r.id == reviewId);
+    if (idx == -1) return;
+    _reviews[idx] = _reviews[idx].copyWith(isPinned: !_reviews[idx].isPinned);
+    notifyListeners();
+  }
+
+  bool flagReview(String astroId, String reviewId) {
+    final aIdx = _astrologers.indexWhere((a) => a.id == astroId);
+    final rIdx = _reviews.indexWhere((r) => r.id == reviewId);
+    if (aIdx == -1 || rIdx == -1) return false;
+    if (_reviews[rIdx].isFlagged) return false;
+    if (_astrologers[aIdx].flaggedReviewsUsed >= 10) return false;
+
+    _reviews[rIdx] = _reviews[rIdx].copyWith(isFlagged: true);
+    _astrologers[aIdx] = _astrologers[aIdx]
+        .copyWith(flaggedReviewsUsed: _astrologers[aIdx].flaggedReviewsUsed + 1);
+    notifyListeners();
+    return true;
+  }
+
+  SupportTicket createSupportTicket(String subject, String initialMessage) {
+    final t = SupportTicket(
+      id: 'tkt_${DateTime.now().millisecondsSinceEpoch}',
+      subject: subject.trim(),
+      createdAt: DateTime.now(),
+      messages: [
+        'Partner: ${initialMessage.trim()}',
+        'Support Desk: Thank you! Your ticket has been logged with Astro With You Admin.',
+      ],
+    );
+    _supportTickets.insert(0, t);
+    notifyListeners();
+    return t;
+  }
+
+  void sendSupportTicketMessage(String ticketId, String msg) {
+    final idx = _supportTickets.indexWhere((t) => t.id == ticketId);
+    if (idx == -1) return;
+    final next = List<String>.from(_supportTickets[idx].messages)
+      ..add('Partner: ${msg.trim()}');
+    _supportTickets[idx] = _supportTickets[idx].copyWith(messages: next);
+    notifyListeners();
+  }
+
+  void submitPriceChangeRequest({
+    required Astrologer astro,
+    required double chatRate,
+    required double callRate,
+    required double videoRate,
+    required String reason,
+  }) {
+    _priceChangeRequests.insert(
+      0,
+      PriceChangeRequest(
+        id: 'pcr_${DateTime.now().millisecondsSinceEpoch}',
+        astrologerName: astro.name,
+        partnerCode: astro.partnerCode,
+        requestedChatRate: chatRate,
+        requestedCallRate: callRate,
+        requestedVideoRate: videoRate,
+        reason: reason.trim(),
+        createdAt: DateTime.now(),
+      ),
+    );
+    notifyListeners();
+  }
+
+  void updateAstrologerFullProfile({
+    required String astroId,
+    String? name,
+    String? realName,
+    String? registeredPhone,
+    String? primaryPhone,
+    String? dob,
+    String? tob,
+    String? pob,
+    String? faith,
+    String? currentAddress,
+    String? city,
+    String? pincode,
+    String? highestQualification,
+    String? degreeDiploma,
+    String? collegeUniversity,
+    String? astrologyInstitute,
+    String? instagramLink,
+    String? facebookLink,
+    String? linkedinLink,
+    String? youtubeLink,
+    String? websiteLink,
+    String? bankAccountNumber,
+    String? ifscCode,
+    String? billingAddress,
+  }) {
+    _updateAstro(
+      astroId,
+      (a) => a.copyWith(
+        name: name,
+        realName: realName,
+        registeredPhone: registeredPhone,
+        primaryPhone: primaryPhone,
+        dob: dob,
+        tob: tob,
+        pob: pob,
+        faith: faith,
+        currentAddress: currentAddress,
+        city: city,
+        pincode: pincode,
+        highestQualification: highestQualification,
+        degreeDiploma: degreeDiploma,
+        collegeUniversity: collegeUniversity,
+        astrologyInstitute: astrologyInstitute,
+        instagramLink: instagramLink,
+        facebookLink: facebookLink,
+        linkedinLink: linkedinLink,
+        youtubeLink: youtubeLink,
+        websiteLink: websiteLink,
+        bankAccountNumber: bankAccountNumber,
+        ifscCode: ifscCode,
+        billingAddress: billingAddress,
+      ),
+    );
+  }
+
   void acknowledgeMonthlyEarning(String astroId) {
     final idx = _astrologers.indexWhere((a) => a.id == astroId);
     if (idx == -1) return;
@@ -343,6 +641,7 @@ class AppState extends ChangeNotifier {
     final mins = durationMins < 1 ? 1 : durationMins;
     final gross = double.parse((mins * ratePerMin).toStringAsFixed(2));
     final net = double.parse((gross * (1 - a.commissionPercent / 100)).toStringAsFixed(2));
+    final now = DateTime.now();
 
     _astrologers[idx] = a.copyWith(
       totalOrders: a.totalOrders + 1,
@@ -360,15 +659,22 @@ class AppState extends ChangeNotifier {
     _orderHistory.insert(
       0,
       OrderRecord(
-        id: 'ord_${DateTime.now().millisecondsSinceEpoch}',
+        id: 'ord_${now.millisecondsSinceEpoch}',
+        orderCode: '${1798200000000 + (now.millisecondsSinceEpoch % 999999)}',
         customerName: customerName,
+        userCode: 'AWY-${customerName.substring(0, 2).toUpperCase()}9K2M',
+        timeRange: DateFormat('hh:mm a').format(now),
         astrologerName: a.name,
         channel: channel,
         durationMins: mins,
+        ratePerMin: ratePerMin,
+        offerLabel: activePartnerOffer != null
+            ? '${activePartnerOffer!.title} (${activePartnerOffer!.discountPercent}.0%)'
+            : 'Standard Rate',
         totalAmount: gross,
         partnerEarning: net,
         status: 'Completed',
-        completedAt: DateTime.now(),
+        completedAt: now,
       ),
     );
     notifyListeners();
@@ -418,7 +724,10 @@ class AppState extends ChangeNotifier {
       id: 'astro_${DateTime.now().millisecondsSinceEpoch}',
       partnerCode: '${14735 + _astrologers.length}',
       name: updated.fullName,
+      realName: updated.fullName,
       email: updated.email.toLowerCase(),
+      registeredPhone: updated.phone,
+      primaryPhone: updated.phone,
       bio: updated.bio,
       specialties: updated.specialties.isEmpty ? ['Vedic'] : updated.specialties,
       languages: updated.languages.isEmpty ? ['Hindi', 'English'] : updated.languages,
@@ -437,6 +746,8 @@ class AppState extends ChangeNotifier {
       accentColorValue: 0xFF2E7D32,
       walletEarnings: 0,
       monthlyEarningAmount: 0,
+      bankAccountNumber: updated.bankAccountNumber,
+      ifscCode: updated.ifscCode,
     );
 
     if (existingIdx == -1) {
@@ -522,6 +833,7 @@ class AppState extends ChangeNotifier {
       astrologerId,
       (a) => a.copyWith(
         ratePerMin: ratePerMin,
+        callRatePerMin: ratePerMin,
         commissionPercent: commissionPercent,
         isSuspended: isSuspended,
       ),

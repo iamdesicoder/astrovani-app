@@ -9,6 +9,9 @@ import 'astrologer_tools_screens.dart';
 import 'call_session_screen.dart';
 import 'chat_screen.dart';
 import 'live_room_screen.dart';
+import 'partner_account_screens.dart';
+import 'partner_engagement_screens.dart';
+import 'partner_history_screens.dart';
 import 'performance_dashboard_screen.dart';
 
 class AstrologerShell extends StatefulWidget {
@@ -21,6 +24,7 @@ class AstrologerShell extends StatefulWidget {
 class _AstrologerShellState extends State<AstrologerShell> {
   int _tabIdx = 0;
   String _orderFilter = 'All';
+  String _walletPeriod = 'Today';
 
   void _switchTab(int idx) => setState(() => _tabIdx = idx);
 
@@ -63,7 +67,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
       _buildOrdersTab(context, appState, astro),
       _buildWalletTab(context, appState, astro),
       _buildNoticeTab(context, appState),
-      _buildProfileTab(context, appState, astro),
+      AstrologerProfileEditScreen(astrologer: astro, embeddedInTab: true),
     ];
 
     return Scaffold(
@@ -155,7 +159,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
                   children: [
                     Flexible(
                       child: Text(
-                        astro.name.split(' ').first,
+                        astro.name,
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -169,7 +173,9 @@ class _AstrologerShellState extends State<AstrologerShell> {
                       width: 10,
                       height: 10,
                       decoration: BoxDecoration(
-                        color: isOnline ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
+                        color: isOnline
+                            ? const Color(0xFF16A34A)
+                            : const Color(0xFFDC2626),
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -208,19 +214,20 @@ class _AstrologerShellState extends State<AstrologerShell> {
         IconButton(
           tooltip: 'Settings',
           icon: const Icon(Icons.settings_outlined, size: 21),
-          onPressed: () => _openSettingsSheet(context, appState, astro),
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => PartnerSettingsScreen(astrologer: astro),
+            ),
+          ),
         ),
         IconButton(
-          tooltip: 'Partner Support',
+          tooltip: 'Support Chat',
           icon: const Icon(Icons.support_agent_outlined, size: 22),
-          onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const PartnerSupportScreen(title: 'Partner Support'),
-              ),
-            );
-          },
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const SupportChatScreen()),
+          ),
         ),
       ],
     );
@@ -230,7 +237,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
   // TAB 1: ASTROLOGER PARTNER HOME DASHBOARD
   // ============================================================================
   Widget _buildHomeTab(BuildContext context, AppState appState, Astrologer astro) {
-    final targetMins = 480; // 8 hours online target
+    final targetMins = 480;
     final completedMins = astro.performance.availMinsToday;
     final remainingHours = ((targetMins - completedMins).clamp(0, targetMins) / 60);
     final progressRatio = (completedMins / targetMins).clamp(0.0, 1.0);
@@ -238,7 +245,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
       children: [
-        // 1. CONSULTATION CHANNELS CARD (Chat / Call / Video Call + Rates + Timestamps)
+        // 1. CONSULTATION CHANNELS CARD (Chat / Call / Video Call)
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
@@ -250,7 +257,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
             children: [
               _channelToggleRow(
                 label: 'Chat',
-                rate: astro.ratePerMin,
+                rate: astro.ratePerMin / 2,
                 value: astro.chatEnabled,
                 stamp: astro.chatLastChanged,
                 onChanged: (v) =>
@@ -259,7 +266,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
               const Divider(height: 12),
               _channelToggleRow(
                 label: 'Call',
-                rate: astro.callRatePerMin,
+                rate: astro.callRatePerMin / 2,
                 value: astro.callEnabled,
                 stamp: astro.callLastChanged,
                 onChanged: (v) =>
@@ -268,11 +275,11 @@ class _AstrologerShellState extends State<AstrologerShell> {
               const Divider(height: 12),
               _channelToggleRow(
                 label: 'Video Call',
-                rate: astro.videoRatePerMin,
+                rate: astro.videoRatePerMin / 2,
                 value: astro.videoCallEnabled,
                 stamp: astro.videoLastChanged,
-                onChanged: (v) =>
-                    appState.toggleAstrologerChannel(astro.id, SessionChannel.videoCall, v),
+                onChanged: (v) => appState.toggleAstrologerChannel(
+                    astro.id, SessionChannel.videoCall, v),
               ),
             ],
           ),
@@ -394,7 +401,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
                           onTap: () => ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                               content: Text(
-                                'Quick DND pauses all incoming calls/chats and marks your marketplace status as Busy.',
+                                'Quick DND pauses emergency sessions and marks your status as Busy.',
                               ),
                             ),
                           ),
@@ -552,7 +559,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
         ),
         const SizedBox(height: 12),
 
-        // 6. VIDEO INTRODUCTION CARD (New Badge)
+        // 6. VIDEO INTRODUCTION CARD
         _whiteCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -626,7 +633,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
         ),
         const SizedBox(height: 12),
 
-        // 7. TODAY'S PROGRESS CARD + CHECK PERFORMANCE
+        // 7. TODAY'S PROGRESS + CHECK PERFORMANCE
         _whiteCard(
           child: Row(
             children: [
@@ -702,7 +709,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
         ),
         const SizedBox(height: 12),
 
-        // 8. START PAID SESSION WITH USERS (Horizontal Carousel)
+        // 8. START PAID SESSION WITH USERS
         _whiteCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -845,12 +852,10 @@ class _AstrologerShellState extends State<AstrologerShell> {
 
         // 9. BRING YOUR LOYAL USERS BACK
         InkWell(
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const LoyalUsersScreen()),
-            );
-          },
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const LoyalUsersScreen()),
+          ),
           borderRadius: BorderRadius.circular(14),
           child: _whiteCard(
             child: Row(
@@ -883,7 +888,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
         ),
         const SizedBox(height: 14),
 
-        // 10. 14-ITEM FEATURE SHORTCUT GRID (3 Columns matching screenshot)
+        // 10. 14-ITEM FEATURE SHORTCUT GRID — EVERY TILE OPENS ITS FULL DEEP SCREEN!
         GridView.count(
           crossAxisCount: 3,
           shrinkWrap: true,
@@ -896,19 +901,29 @@ class _AstrologerShellState extends State<AstrologerShell> {
               label: 'Call',
               icon: Icons.call_outlined,
               circleBg: const Color(0xFFD9F3EA),
-              onTap: () {
-                setState(() => _orderFilter = 'Call');
-                _switchTab(1);
-              },
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => CallChatHistoryScreen(
+                    astrologer: astro,
+                    isChatHistory: false,
+                  ),
+                ),
+              ),
             ),
             _gridTile(
               label: 'Chat',
               icon: Icons.chat_bubble_outline,
               circleBg: const Color(0xFFF3DDD9),
-              onTap: () {
-                setState(() => _orderFilter = 'Chat');
-                _switchTab(1);
-              },
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => CallChatHistoryScreen(
+                    astrologer: astro,
+                    isChatHistory: true,
+                  ),
+                ),
+              ),
             ),
             _gridTile(
               label: 'Astromall',
@@ -917,7 +932,8 @@ class _AstrologerShellState extends State<AstrologerShell> {
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
-                    builder: (_) => AstromallPartnerScreen(astrologer: astro)),
+                  builder: (_) => AstromallOrdersScreen(astrologer: astro),
+                ),
               ),
             ),
             _gridTile(
@@ -961,12 +977,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
               circleBg: const Color(0xFFD9F2E2),
               onTap: () => Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (_) => const PartnerSupportScreen(
-                    title: 'Assistant Chat',
-                    isAssistantMode: true,
-                  ),
-                ),
+                MaterialPageRoute(builder: (_) => const AssistantChatScreen()),
               ),
             ),
             _gridTile(
@@ -976,7 +987,8 @@ class _AstrologerShellState extends State<AstrologerShell> {
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
-                    builder: (_) => SuggestedRemediesScreen(astrologer: astro)),
+                  builder: (_) => SuggestedRemediesScreen(astrologer: astro),
+                ),
               ),
             ),
             _gridTile(
@@ -986,14 +998,18 @@ class _AstrologerShellState extends State<AstrologerShell> {
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
-                    builder: (_) => MyCommunityScreen(astrologer: astro)),
+                  builder: (_) => MyCommunityScreen(astrologer: astro),
+                ),
               ),
             ),
             _gridTile(
               label: 'Offers',
               icon: Icons.card_giftcard_outlined,
               circleBg: const Color(0xFFFCE4DC),
-              onTap: () => _openOffersDialog(context, appState, astro),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const PartnerOffersScreen()),
+              ),
             ),
             _gridTile(
               label: 'My Reviews',
@@ -1001,7 +1017,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
               circleBg: const Color(0xFFE3F5DF),
               onTap: () => Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => const MyReviewsScreen()),
+                MaterialPageRoute(builder: (_) => MyReviewsScreen(astrologer: astro)),
               ),
             ),
             _gridTile(
@@ -1014,7 +1030,12 @@ class _AstrologerShellState extends State<AstrologerShell> {
               label: 'Settings',
               icon: Icons.settings_outlined,
               circleBg: const Color(0xFFFCE6E2),
-              onTap: () => _openSettingsSheet(context, appState, astro),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => PartnerSettingsScreen(astrologer: astro),
+                ),
+              ),
             ),
             _gridTile(
               label: 'Support',
@@ -1022,16 +1043,19 @@ class _AstrologerShellState extends State<AstrologerShell> {
               circleBg: const Color(0xFFDFEEFD),
               onTap: () => Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (_) => const PartnerSupportScreen(title: 'Partner Support'),
-                ),
+                MaterialPageRoute(builder: (_) => const SupportChatScreen()),
               ),
             ),
             _gridTile(
               label: 'Profile',
               icon: Icons.account_circle_outlined,
               circleBg: const Color(0xFFFADCEB),
-              onTap: () => _switchTab(4),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => AstrologerProfileEditScreen(astrologer: astro),
+                ),
+              ),
             ),
           ],
         ),
@@ -1229,7 +1253,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
   }
 
   // ============================================================================
-  // TAB 2: ORDERS (Incoming Queue + Completed History)
+  // TAB 2: ORDERS (Incoming Queue + Quick Links to Full Call/Chat/AstroMall History)
   // ============================================================================
   Widget _buildOrdersTab(BuildContext context, AppState appState, Astrologer astro) {
     final incoming = appState.incomingChats;
@@ -1243,6 +1267,53 @@ class _AstrologerShellState extends State<AstrologerShell> {
     return ListView(
       padding: const EdgeInsets.all(14),
       children: [
+        // Quick Deep-History Pills
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => CallChatHistoryScreen(
+                        astrologer: astro, isChatHistory: false),
+                  ),
+                ),
+                icon: const Icon(Icons.call, size: 15),
+                label: const Text('Call History', style: TextStyle(fontSize: 11.5)),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => CallChatHistoryScreen(
+                        astrologer: astro, isChatHistory: true),
+                  ),
+                ),
+                icon: const Icon(Icons.chat, size: 15),
+                label: const Text('Chat History', style: TextStyle(fontSize: 11.5)),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => AstromallOrdersScreen(astrologer: astro),
+                  ),
+                ),
+                icon: const Icon(Icons.shopping_bag, size: 15),
+                label: const Text('Mall', style: TextStyle(fontSize: 11.5)),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+
         Text('Incoming Requests (${incoming.length})',
             style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
@@ -1276,7 +1347,8 @@ class _AstrologerShellState extends State<AstrologerShell> {
                                 : req.isFreeTrial
                                     ? 'Free Trial'
                                     : '₹${req.ratePerMin.toStringAsFixed(0)}/min',
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                            style: const TextStyle(
+                                fontSize: 11, fontWeight: FontWeight.bold),
                           ),
                           backgroundColor: const Color(0xFFFFF8E1),
                         ),
@@ -1344,7 +1416,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('Order History',
+            const Text('Recent Orders',
                 style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold)),
             Wrap(
               spacing: 6,
@@ -1373,16 +1445,26 @@ class _AstrologerShellState extends State<AstrologerShell> {
                 backgroundColor: const Color(0xFFEEF2FF),
                 child: Icon(icon, color: const Color(0xFF0F172A), size: 19),
               ),
-              title: Text('${o.customerName} • ${o.durationMins} mins',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+              title: Text('${o.customerName} (${o.userCode})',
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
               subtitle: Text(
-                '${DateFormat('dd MMM, hh:mm a').format(o.completedAt)} • Gross ₹${o.totalAmount.toStringAsFixed(0)}',
+                '${o.durationMins} mins • ${o.offerLabel}\n${DateFormat('dd MMM, hh:mm a').format(o.completedAt)}',
                 style: const TextStyle(fontSize: 11.5),
               ),
+              isThreeLine: true,
               trailing: Text(
-                '+₹${o.partnerEarning.toStringAsFixed(0)}',
+                '+₹${o.partnerEarning.toStringAsFixed(1)}',
                 style: const TextStyle(
                     fontWeight: FontWeight.bold, color: Colors.green, fontSize: 14.5),
+              ),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => CallChatHistoryScreen(
+                    astrologer: astro,
+                    isChatHistory: o.channel == SessionChannel.chat,
+                  ),
+                ),
               ),
             ),
           );
@@ -1392,85 +1474,296 @@ class _AstrologerShellState extends State<AstrologerShell> {
   }
 
   // ============================================================================
-  // TAB 3: WALLET / EARNINGS
+  // TAB 3: WALLET (Matches Screenshot: 3M / Monthly / Weekly + Rank + Period Dropdown + Astromall)
   // ============================================================================
   Widget _buildWalletTab(BuildContext context, AppState appState, Astrologer astro) {
     final myPayouts = appState.payoutRequests
         .where((p) => p.astrologerEmail.toLowerCase() == astro.email.toLowerCase())
         .toList();
+    final showTodayEmpty = _walletPeriod == 'Today';
+    final availBal = showTodayEmpty ? 0.0 : astro.walletEarnings;
+    final payableAmt = showTodayEmpty ? 0.0 : (astro.walletEarnings * 0.9);
+    final mallEarn = showTodayEmpty ? astro.todayAstromallEarnings : 236.50;
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       children: [
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF0F172A), Color(0xFF1E2952)],
+        // Row 1: Last 3 Months Earnings | Monthly Earnings
+        Row(
+          children: [
+            Expanded(
+              child: _whiteCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Last 3 Months Earnings',
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 6),
+                    Text(
+                      '₹${NumberFormat('#,##0').format(astro.walletLast3Months)}',
+                      style: const TextStyle(
+                        color: Color(0xFF16A34A),
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-            borderRadius: BorderRadius.circular(18),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _whiteCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Monthly Earnings',
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 6),
+                    Text(
+                      '₹${NumberFormat('#,##0').format(astro.walletMonthly)}',
+                      style: const TextStyle(
+                        color: Color(0xFF16A34A),
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+
+        // Row 2: Weekly Earnings + Golden Rank Card
+        InkWell(
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+                builder: (_) => PerformanceDashboardScreen(astrologer: astro)),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Withdrawable Net Earnings',
-                  style: TextStyle(color: Colors.white70, fontSize: 13)),
-              const SizedBox(height: 6),
-              Text(
-                '₹${astro.walletEarnings.toStringAsFixed(2)}',
-                style: const TextStyle(
-                  color: Color(0xFFF4C44E),
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
+          borderRadius: BorderRadius.circular(14),
+          child: _whiteCard(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Weekly Earnings',
+                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 6),
+                      Text(
+                        '₹${NumberFormat('#,##0').format(astro.walletWeekly)}',
+                        style: const TextStyle(
+                          color: Color(0xFF16A34A),
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Chat/Call: ₹${astro.ratePerMin.toStringAsFixed(0)}/min • Platform Cut: ${astro.commissionPercent.toStringAsFixed(0)}% • You Keep: ${(100 - astro.commissionPercent).toStringAsFixed(0)}%',
-                style: const TextStyle(color: Colors.white70, fontSize: 11.5),
-              ),
-              const SizedBox(height: 14),
-              FilledButton.icon(
-                onPressed: astro.walletEarnings < 500
-                    ? null
-                    : () {
-                        final amount =
-                            astro.walletEarnings >= 1000 ? 1000.0 : astro.walletEarnings;
-                        appState.requestAstrologerPayout(
-                          astrologer: astro,
-                          amount: amount,
-                          upiOrBank: '${astro.email.split('@').first}@okicici',
-                        );
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                                'Payout request of ₹${amount.toStringAsFixed(0)} sent to Admin!'),
-                            backgroundColor: Colors.green,
-                          ),
-                        );
-                      },
-                icon: const Icon(Icons.account_balance),
-                label: const Text('Request ₹1,000 Bank/UPI Payout'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFFE5B23E),
-                  foregroundColor: const Color(0xFF0F172A),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    const Text('Rank',
+                        style: TextStyle(
+                            color: Color(0xFFE5B23E),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13)),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${astro.partnerRank}',
+                      style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF1E293B)),
+                    ),
+                  ],
                 ),
-              ),
-            ],
+                const SizedBox(width: 10),
+                const Icon(Icons.chevron_right, color: Colors.black54),
+              ],
+            ),
           ),
         ),
-        const SizedBox(height: 20),
-        const Text('Payout History',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        if (myPayouts.isEmpty)
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(16),
-              child: Text('No payout requests submitted yet.'),
+        const SizedBox(height: 10),
+
+        // Period Filter Dropdown (Today / Last 7 Days / This Month / All Time)
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.grey.shade400),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              value: _walletPeriod,
+              isExpanded: true,
+              style: const TextStyle(
+                color: Color(0xFF312E81),
+                fontWeight: FontWeight.w600,
+                fontSize: 15,
+              ),
+              items: const ['Today', 'Last 7 Days', 'This Month', 'All Time']
+                  .map(
+                    (p) => DropdownMenuItem(
+                      value: p,
+                      child: Center(child: Text(p)),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) setState(() => _walletPeriod = v);
+              },
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+
+        // Available Balance | Payable Amount Card
+        InkWell(
+          onTap: () {
+            if (astro.walletEarnings < 500) return;
+            final amt = astro.walletEarnings >= 1000 ? 1000.0 : astro.walletEarnings;
+            appState.requestAstrologerPayout(
+              astrologer: astro,
+              amount: amt,
+              upiOrBank: '${astro.email.split('@').first}@okicici',
+            );
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Payout request of ₹${amt.toStringAsFixed(0)} submitted to Admin!'),
+                backgroundColor: Colors.green,
+              ),
+            );
+          },
+          borderRadius: BorderRadius.circular(14),
+          child: _whiteCard(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Available Balance',
+                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500)),
+                      const SizedBox(height: 6),
+                      Text(
+                        '₹${availBal.toStringAsFixed(0)}',
+                        style: const TextStyle(
+                          color: Color(0xFF16A34A),
+                          fontSize: 19,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Payable Amount',
+                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500)),
+                      const SizedBox(height: 6),
+                      Text(
+                        '₹${payableAmt.toStringAsFixed(0)}',
+                        style: const TextStyle(
+                          color: Color(0xFF16A34A),
+                          fontSize: 19,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right, color: Colors.black54),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+
+        // Today's Astromall Earnings | Pending Earnings
+        InkWell(
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => AstromallOrdersScreen(astrologer: astro)),
+          ),
+          borderRadius: BorderRadius.circular(14),
+          child: _whiteCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "$_walletPeriod's Astromall",
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Earnings', style: TextStyle(fontSize: 13)),
+                          const SizedBox(height: 4),
+                          Text(
+                            '₹${mallEarn.toStringAsFixed(0)}',
+                            style: const TextStyle(
+                              color: Color(0xFF16A34A),
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Pending Earnings', style: TextStyle(fontSize: 13)),
+                          const SizedBox(height: 4),
+                          Text(
+                            '₹${astro.todayAstromallPending.toStringAsFixed(0)}',
+                            style: const TextStyle(
+                              color: Color(0xFF16A34A),
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right, color: Colors.black54),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+
+        // Transactions Section (Matches "No Transactions Available" for Today, full ledger for other periods)
+        if (showTodayEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 42),
+            child: Center(
+              child: Text(
+                'No Transactions Available',
+                style: TextStyle(fontSize: 14.5, color: Color(0xFF475569)),
+              ),
             ),
           )
-        else
+        else ...[
+          const Text('Payout & Session Ledger',
+              style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
           ...myPayouts.map(
             (p) => Card(
               margin: const EdgeInsets.only(bottom: 8),
@@ -1489,12 +1782,13 @@ class _AstrologerShellState extends State<AstrologerShell> {
               ),
             ),
           ),
+        ],
       ],
     );
   }
 
   // ============================================================================
-  // TAB 4: NOTICE (Platform & Admin Announcements)
+  // TAB 4: NOTICE
   // ============================================================================
   Widget _buildNoticeTab(BuildContext context, AppState appState) {
     return ListView(
@@ -1533,89 +1827,6 @@ class _AstrologerShellState extends State<AstrologerShell> {
               isThreeLine: true,
             ),
           ),
-        ),
-      ],
-    );
-  }
-
-  // ============================================================================
-  // TAB 5: PROFILE & KYC
-  // ============================================================================
-  Widget _buildProfileTab(BuildContext context, AppState appState, Astrologer astro) {
-    final kyc = appState.currentAstrologerKyc;
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Card(
-          child: ListTile(
-            leading: const CircleAvatar(
-              backgroundColor: Colors.green,
-              child: Icon(Icons.verified, color: Colors.white),
-            ),
-            title: Text('${astro.name} (ID: ${astro.partnerCode})',
-                style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Text(
-              'KYC Verified • Tier: ${astro.performance.currentTier}\nChat ₹${astro.ratePerMin.toStringAsFixed(0)}/m • Call ₹${astro.callRatePerMin.toStringAsFixed(0)}/m • Video ₹${astro.videoRatePerMin.toStringAsFixed(0)}/m',
-            ),
-            isThreeLine: true,
-          ),
-        ),
-        const SizedBox(height: 10),
-        FilledButton.icon(
-          onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                  builder: (_) => PerformanceDashboardScreen(astrologer: astro)),
-            );
-          },
-          icon: const Icon(Icons.insights),
-          label: const Text('Open Full Performance Dashboard & Earn Tags'),
-          style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xFF0F172A),
-            foregroundColor: const Color(0xFFF4C44E),
-            padding: const EdgeInsets.symmetric(vertical: 14),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Partner Credentials',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                const Divider(),
-                Text('Email: ${astro.email}'),
-                const SizedBox(height: 4),
-                Text('Specialties: ${astro.specialties.join(', ')}'),
-                const SizedBox(height: 4),
-                Text('Languages: ${astro.languages.join(', ')}'),
-                const SizedBox(height: 4),
-                Text('Experience: ${astro.experienceYears} years'),
-                const SizedBox(height: 4),
-                Text('Rest Time: ${astro.restStartTime} – ${astro.restEndTime}'),
-                if (astro.videoIntroName != null) ...[
-                  const SizedBox(height: 4),
-                  Text('Video Intro: ${astro.videoIntroName}'),
-                ],
-                if (kyc != null) ...[
-                  const Divider(height: 20),
-                  Text('Govt ID: ${kyc.maskedGovtId}'),
-                  Text('PAN: ${kyc.panNumber}'),
-                  Text('IFSC: ${kyc.ifscCode}'),
-                ],
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-        OutlinedButton.icon(
-          onPressed: appState.logout,
-          icon: const Icon(Icons.logout, color: Colors.red),
-          label: const Text('Switch Role / Logout',
-              style: TextStyle(color: Colors.red)),
         ),
       ],
     );
@@ -1816,7 +2027,7 @@ class _AstrologerShellState extends State<AstrologerShell> {
               '${astro.monthlyEarningLabel} — Partner Invoice',
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
             ),
-            Text('Partner: ${astro.name} (ID: ${astro.partnerCode})',
+            Text('Partner: ${astro.realName} (Display: ${astro.name}, ID: ${astro.partnerCode})',
                 style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
             const Divider(height: 22),
             _invRow('Gross Consultations Value', '₹${gross.toStringAsFixed(2)}'),
@@ -1857,44 +2068,6 @@ class _AstrologerShellState extends State<AstrologerShell> {
     );
   }
 
-  void _openOffersDialog(
-    BuildContext context,
-    AppState appState,
-    Astrologer astro,
-  ) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Active Partner Offers'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'PO@5 Paid Users: ${astro.po5OfferEnabled ? "ENABLED" : "DISABLED"}',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'Attract new paying seekers at ₹5/min (partner receives up to ₹2.5/min) and convert them into repeat Loyal Users at your full rate.',
-              style: TextStyle(fontSize: 12.5),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
-          FilledButton(
-            onPressed: () {
-              appState.togglePo5Offer(astro.id, !astro.po5OfferEnabled);
-              Navigator.pop(ctx);
-            },
-            child: Text(astro.po5OfferEnabled ? 'Disable PO@5' : 'Enable PO@5'),
-          ),
-        ],
-      ),
-    );
-  }
-
   void _openCeoFeedbackDialog(
     BuildContext context,
     AppState appState,
@@ -1930,57 +2103,6 @@ class _AstrologerShellState extends State<AstrologerShell> {
             child: const Text('Send Feedback'),
           ),
         ],
-      ),
-    );
-  }
-
-  void _openSettingsSheet(
-    BuildContext context,
-    AppState appState,
-    Astrologer astro,
-  ) {
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('Partner Settings',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.nightlight_round),
-              title: const Text('My Rest Time'),
-              subtitle: Text('${astro.restStartTime} - ${astro.restEndTime}'),
-              onTap: () {
-                Navigator.pop(ctx);
-                _openRestTimeEditor(context, appState, astro);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.translate),
-              title: const Text('Display Language'),
-              subtitle: Text(astro.preferredUiLanguage),
-              onTap: () {
-                appState.togglePartnerUiLanguage(astro.id);
-                Navigator.pop(ctx);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.logout, color: Colors.red),
-              title: const Text('Switch Role / Logout',
-                  style: TextStyle(color: Colors.red)),
-              onTap: () {
-                Navigator.pop(ctx);
-                appState.logout();
-              },
-            ),
-          ],
-        ),
       ),
     );
   }

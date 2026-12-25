@@ -44,7 +44,11 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
       SessionChannel.call => astro.callRatePerMin,
       SessionChannel.videoCall => astro.videoRatePerMin,
     };
-    final effectiveRate = useFreeTrial ? 0.0 : (usePo5 ? 5.0 : baseRate);
+    final activeOffer = appState.activePartnerOffer;
+    final discountedRate = (astro.id == 'astro_1' && activeOffer != null)
+        ? activeOffer.newUserRate
+        : baseRate;
+    final effectiveRate = useFreeTrial ? 0.0 : (usePo5 ? 5.0 : discountedRate);
 
     if (!useFreeTrial && appState.walletBalance < effectiveRate) {
       showDialog(
@@ -368,6 +372,9 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
                                     if (astro.po5OfferEnabled)
                                       _tinyBadge('PO@5 ₹5/min', const Color(0xFFFEF08A),
                                           const Color(0xFF854D0E)),
+                                    if (astro.id == 'astro_1' && appState.activePartnerOffer != null)
+                                      _tinyBadge(appState.activePartnerOffer!.title, const Color(0xFFDCFCE7),
+                                          const Color(0xFF15803D)),
                                     if (astro.videoIntroName != null)
                                       _tinyBadge('▶ Video Intro', const Color(0xFFFCE7F3),
                                           const Color(0xFF9D174D)),
