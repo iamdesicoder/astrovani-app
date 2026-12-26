@@ -7,7 +7,7 @@ class MockData {
       partnerCode: '14731',
       name: 'Acharya Vedansh',
       realName: 'Pramod Bhardwaj',
-      email: 'raghav@astrowithyou.com',
+      email: 'acharya.vedansh@gmail.com',
       registeredPhone: '+917011509225',
       primaryPhone: '+917011509225',
       bio: 'Vedic Jyotish expert in career growth, marriage timing, and practical Kundli remedies.',
@@ -611,7 +611,24 @@ class MockData {
   ];
 
   // Waitlist starts empty or refreshable (matches Waitlist screenshot empty state + toggle)
-  static final List<WaitlistEntry> initialWaitlist = [];
+  static final List<WaitlistEntry> initialWaitlist = [
+    const WaitlistEntry(
+      id: 'wl_1',
+      customerName: 'Rohan Malhotra',
+      channel: SessionChannel.chat,
+      estimatedWaitMins: 1,
+      birthSummary: '14/05/1998 • 07:15 AM • New Delhi',
+      isPo5: false,
+    ),
+    const WaitlistEntry(
+      id: 'wl_2',
+      customerName: 'Ananya Kapoor',
+      channel: SessionChannel.chat,
+      estimatedWaitMins: 2,
+      birthSummary: '22/11/2000 • 09:40 PM • Mumbai',
+      isPo5: true,
+    ),
+  ];
 
   static final List<AstroReview> initialReviews = [
     AstroReview(
@@ -884,7 +901,7 @@ class MockData {
     AstrologerPayoutRequest(
       id: 'pay_1',
       astrologerName: 'Acharya Vedansh (Real: Pramod Bhardwaj)',
-      astrologerEmail: 'raghav@astrowithyou.com',
+      astrologerEmail: 'acharya.vedansh@gmail.com',
       upiOrBank: 'pramod.bhardwaj@okhdfcbank',
       amountInr: 4500,
       status: 'Pending',

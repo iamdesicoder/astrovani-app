@@ -21,6 +21,7 @@ class AppConfig {
   static const String backendBaseUrl = 'https://your-astrowithyou-api.onrender.com';
   static const String razorpayKeyId = 'rzp_test_REPLACE_WITH_YOUR_KEY';
   static const String agoraAppId = '';
+  static const String googleWebServerClientId = 'YOUR_GOOGLE_WEB_CLIENT_ID.apps.googleusercontent.com';
 
   /// Admin Login for Demo Mode (matches client's email from astrowithyou.com)
   static const String demoAdminEmail = 'pramod101083@gmail.com';

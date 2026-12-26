@@ -12,11 +12,13 @@ import 'video_kyc_screen.dart';
 class AstrologerKycScreen extends StatefulWidget {
   final String prefillName;
   final String prefillEmail;
+  final bool isGoogleVerified;
 
   const AstrologerKycScreen({
     super.key,
     this.prefillName = '',
     this.prefillEmail = '',
+    this.isGoogleVerified = false,
   });
 
   @override
@@ -509,10 +511,16 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
                 const SizedBox(height: 12),
                 TextField(
                   controller: _emailCtrl,
+                  readOnly: widget.isGoogleVerified,
                   keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(
-                    labelText: 'Email Address *',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: widget.isGoogleVerified
+                        ? 'Verified Gmail Address (Google Auth) *'
+                        : 'Email Address *',
+                    suffixIcon: widget.isGoogleVerified
+                        ? const Icon(Icons.verified, color: Colors.green)
+                        : null,
+                    border: const OutlineInputBorder(),
                     isDense: true,
                   ),
                 ),

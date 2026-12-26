@@ -8,6 +8,7 @@ import '../services/astrology_service.dart';
 import '../state/app_state.dart';
 import '../widgets/brand_logo.dart';
 import '../widgets/north_indian_chart.dart';
+import 'chat_screen.dart';
 import 'partner_engagement_screens.dart';
 
 const Color _kPartnerRose = Color(0xFF0F172A);
@@ -224,6 +225,49 @@ class _CallChatHistoryScreenState extends State<CallChatHistoryScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
               children: [
+                if (widget.isChatHistory)
+                  Card(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    color: const Color(0xFF0F172A),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14)),
+                    child: ListTile(
+                      leading: const CircleAvatar(
+                        backgroundColor: Color(0xFFE5B23E),
+                        child: Icon(Icons.chat, color: Color(0xFF0F172A), size: 20),
+                      ),
+                      title: const Text(
+                        'Live Demo Consultation Chat',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14),
+                      ),
+                      subtitle: const Text(
+                        'Test Suggest AstroMall Item & Anti-Bypass Shield',
+                        style: TextStyle(color: Colors.white70, fontSize: 11.5),
+                      ),
+                      trailing: FilledButton(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => ChatScreen(
+                                astrologer: astro,
+                                isFreeTrial: false,
+                                customerNameOverride: 'Rohan Malhotra',
+                              ),
+                            ),
+                          );
+                        },
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFFE5B23E),
+                          foregroundColor: const Color(0xFF0F172A),
+                        ),
+                        child: const Text('Open', style: TextStyle(fontWeight: FontWeight.bold)),
+                      ),
+                    ),
+                  ),
                 if (records.isEmpty)
                   const Padding(
                     padding: EdgeInsets.only(top: 80),

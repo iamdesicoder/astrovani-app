@@ -11,11 +11,13 @@ import '../state/app_state.dart';
 class ChatScreen extends StatefulWidget {
   final Astrologer astrologer;
   final bool isFreeTrial;
+  final String? customerNameOverride;
 
   const ChatScreen({
     super.key,
     required this.astrologer,
     required this.isFreeTrial,
+    this.customerNameOverride,
   });
 
   @override
@@ -28,6 +30,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final _socketService = SocketService();
   final List<ChatMessage> _messages = [];
   final List<String> _myRawHistory = [];
+  final List<String> _simUserRawHistory = [];
 
   late String _sessionId;
   Timer? _localTimer;
@@ -35,6 +38,14 @@ class _ChatScreenState extends State<ChatScreen> {
   int _elapsedSeconds = 0;
   bool _sessionEnded = false;
   bool _initialized = false;
+  int _simUserIdx = 0;
+
+  static const List<String> _simulatedCustomerReplies = [
+    'Guruji, is there any energized bracelet or E-Pooja in AstroMall you recommend for my career growth?',
+    'My birth date is 14/05/1998 at 07:15 AM in New Delhi. Will Jupiter transit help me?',
+    'Can I call you directly on nine nine five five six six four four two two?',
+    'Okay Guruji, please suggest the best remedy from AstroMall so I can order it right now!',
+  ];
 
   @override
   void didChangeDependencies() {
@@ -44,13 +55,15 @@ class _ChatScreenState extends State<ChatScreen> {
 
     final appState = AppStateScope.of(context);
     _sessionId = 'sess_${DateTime.now().millisecondsSinceEpoch}';
+    final custName =
+        widget.customerNameOverride ?? appState.primaryBirthProfile?.fullName ?? 'Rohan Malhotra';
 
     if (widget.isFreeTrial) {
       if (appState.currentRole == UserRole.customer) appState.markFreeChatUsed();
       _remainingSeconds = AppConfig.freeTrialSeconds;
     } else {
       final affordableMins = appState.currentRole == UserRole.astrologer
-          ? 10
+          ? 15
           : (appState.walletBalance / widget.astrologer.ratePerMin).floor();
       _remainingSeconds = (affordableMins > 0 ? affordableMins : 1) * 60;
     }
@@ -61,8 +74,8 @@ class _ChatScreenState extends State<ChatScreen> {
       senderRole: 'system',
       senderName: 'System',
       text: bp != null
-          ? 'Birth Details Shared Automatically:\n${bp.summaryLine}\n\nPrivacy Shield Active: Sharing phone numbers, emails, or external links is automatically blocked.'
-          : 'Consultation started. Privacy Shield Active: Sharing phone numbers or emails is prohibited.',
+          ? 'Birth Details Shared Automatically:\n${bp.summaryLine}\n\nPrivacy Shield Active: Phone numbers, split digits, spelled numbers & emails are automatically masked.'
+          : 'Consultation started. Privacy Shield Active: Sharing personal contact info is blocked.',
       timestamp: DateTime.now(),
     ));
 
@@ -70,10 +83,10 @@ class _ChatScreenState extends State<ChatScreen> {
       id: 'welcome_msg',
       senderRole: appState.currentRole == UserRole.astrologer ? 'user' : 'astrologer',
       senderName: appState.currentRole == UserRole.astrologer
-          ? 'Customer'
+          ? custName
           : widget.astrologer.name,
       text: appState.currentRole == UserRole.astrologer
-          ? 'Namaste Guruji! Please check my career and marriage prospects from my birth chart.'
+          ? 'Namaste Guruji! I am $custName. Please check my career & suggest any helpful AstroMall remedy.'
           : 'Namaste ${appState.userName}! I am ${widget.astrologer.name}. I have received your birth details — please share your question.',
       timestamp: DateTime.now(),
     ));
@@ -169,9 +182,9 @@ class _ChatScreenState extends State<ChatScreen> {
     _scrollToBottom();
   }
 
-  void _sendMessage() {
-    final rawText = _msgCtrl.text.trim();
-    if (rawText.isEmpty || _sessionEnded) return;
+  void _sendRawText(String rawText) {
+    final trimmed = rawText.trim();
+    if (trimmed.isEmpty || _sessionEnded) return;
 
     final appState = AppStateScope.of(context);
     final myRole =
@@ -179,10 +192,10 @@ class _ChatScreenState extends State<ChatScreen> {
 
     // Run Anti-Bypass Contact Guard (single-message, multi-line, word-numbers, & cross-message splits)
     final guard = ContactGuard.sanitize(
-      rawText,
+      trimmed,
       recentOwnMessages: _myRawHistory,
     );
-    _myRawHistory.add(rawText);
+    _myRawHistory.add(trimmed);
     if (_myRawHistory.length > 10) {
       _myRawHistory.removeAt(0);
     }
@@ -191,7 +204,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
     setState(() {
       _messages.add(ChatMessage(
-        id: 'm_${DateTime.now().millisecondsSinceEpoch}',
+        id: 'm_${DateTime.now().millisecondsSinceEpoch}_${_messages.length}',
         senderRole: myRole,
         senderName: myRole == 'astrologer' ? widget.astrologer.name : appState.userName,
         text: textToSend,
@@ -199,7 +212,6 @@ class _ChatScreenState extends State<ChatScreen> {
         timestamp: DateTime.now(),
       ));
     });
-    _msgCtrl.clear();
     _scrollToBottom();
 
     if (guard.wasMasked) {
@@ -215,8 +227,8 @@ class _ChatScreenState extends State<ChatScreen> {
       );
     }
 
-    if (AppConfig.demoMode && myRole == 'user') {
-      Future.delayed(const Duration(milliseconds: 1000), () {
+    if (AppConfig.demoMode && myRole == 'user' && !guard.wasMasked) {
+      Future.delayed(const Duration(milliseconds: 900), () {
         if (!mounted || _sessionEnded) return;
         setState(() {
           _messages.add(ChatMessage(
@@ -224,7 +236,7 @@ class _ChatScreenState extends State<ChatScreen> {
             senderRole: 'astrologer',
             senderName: widget.astrologer.name,
             text:
-                'Based on your Dasha and Jupiter transit, steady discipline over the next 4 months brings positive results. I can also recommend an authentic remedy from our AstroMall if helpful.',
+                'Based on your Dasha and Jupiter transit, steady discipline over the next 4 months brings strong career progress.',
             timestamp: DateTime.now(),
           ));
         });
@@ -239,6 +251,124 @@ class _ChatScreenState extends State<ChatScreen> {
         senderRole: myRole,
       );
     }
+  }
+
+  void _sendMessage() {
+    final rawText = _msgCtrl.text;
+    _msgCtrl.clear();
+    _sendRawText(rawText);
+  }
+
+  /// Simulate an incoming customer message while testing on the Astrologer side
+  void _simulateIncomingCustomerMessage() {
+    if (_sessionEnded) return;
+    final raw = _simulatedCustomerReplies[_simUserIdx % _simulatedCustomerReplies.length];
+    _simUserIdx++;
+    final guard = ContactGuard.sanitize(raw, recentOwnMessages: _simUserRawHistory);
+    _simUserRawHistory.add(raw);
+
+    setState(() {
+      _messages.add(ChatMessage(
+        id: 'sim_u_${DateTime.now().millisecondsSinceEpoch}',
+        senderRole: 'user',
+        senderName: widget.customerNameOverride ?? 'Rohan Malhotra',
+        text: guard.sanitizedText,
+        wasContactMasked: guard.wasMasked,
+        timestamp: DateTime.now(),
+      ));
+    });
+    _scrollToBottom();
+
+    if (guard.wasMasked) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: Colors.red.shade700,
+          content: const Text(
+            'Incoming customer message attempted to share a spelled-out phone number — masked automatically!',
+          ),
+        ),
+      );
+    }
+  }
+
+  /// 1-Tap Anti-Bypass Verification Sheet so the client can test every bypass pattern instantly
+  void _openAntiBypassTestSheet() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Row(
+              children: [
+                Icon(Icons.shield_outlined, color: Color(0xFF0F172A)),
+                SizedBox(width: 8),
+                Text(
+                  'Test Anti-Bypass Contact Guard',
+                  style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Tap any test below to send it in this chat and verify automatic masking:',
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            ),
+            const SizedBox(height: 12),
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.looks_one_outlined, color: Colors.red),
+              title: const Text('Split Across Messages: 99 → 55 → 66 → 44 → 22'),
+              subtitle: const Text('Sends 5 separate messages to test rolling detection'),
+              onTap: () async {
+                Navigator.pop(ctx);
+                const chunks = ['99', '55', '66', '44', '22'];
+                for (final c in chunks) {
+                  if (!mounted || _sessionEnded) break;
+                  _sendRawText(c);
+                  await Future.delayed(const Duration(milliseconds: 350));
+                }
+              },
+            ),
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.format_list_numbered, color: Colors.red),
+              title: const Text('Vertical Multi-Line: 99 / 55 / 66 / 44 / 22'),
+              subtitle: const Text('Single message with line breaks'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _sendRawText('99\n55\n66\n44\n22');
+              },
+            ),
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.record_voice_over, color: Colors.red),
+              title: const Text('Spelled-Out Words'),
+              subtitle: const Text('nine nine five five six six four four two two'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _sendRawText('nine nine five five six six four four two two');
+              },
+            ),
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.alternate_email, color: Colors.red),
+              title: const Text('Email & Social Bypass'),
+              subtitle: const Text('Reach me at test.user@gmail.com or WhatsApp me'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _sendRawText('Reach me at test.user@gmail.com or WhatsApp me');
+              },
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   /// ASTROLOGER FEATURE: Recommend any Marketplace product directly inside consultation chat
@@ -355,7 +485,6 @@ class _ChatScreenState extends State<ChatScreen> {
     if (_sessionEnded) return;
     final appState = AppStateScope.of(context);
 
-    // 1. Insert rich product card inside consultation chat
     setState(() {
       _messages.add(ChatMessage(
         id: 'rec_${DateTime.now().millisecondsSinceEpoch}',
@@ -369,11 +498,11 @@ class _ChatScreenState extends State<ChatScreen> {
     });
     _scrollToBottom();
 
-    // 2. Sync to Suggested Remedies ledger
     appState.addSuggestedRemedy(
       SuggestedRemedy(
         id: 'rem_${DateTime.now().millisecondsSinceEpoch}',
-        customerName: appState.primaryBirthProfile?.fullName ?? 'Seeker',
+        customerName:
+            widget.customerNameOverride ?? appState.primaryBirthProfile?.fullName ?? 'Rohan Malhotra',
         userCode: 'AWY-CHAT',
         astrologerName: widget.astrologer.name,
         remedyTitle: product.name,
@@ -386,7 +515,22 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
     );
 
-    if (!AppConfig.demoMode) {
+    if (AppConfig.demoMode) {
+      Future.delayed(const Duration(milliseconds: 1100), () {
+        if (!mounted || _sessionEnded) return;
+        setState(() {
+          _messages.add(ChatMessage(
+            id: 'sim_ack_${DateTime.now().millisecondsSinceEpoch}',
+            senderRole: 'user',
+            senderName: widget.customerNameOverride ?? 'Rohan Malhotra',
+            text:
+                'Thank you Guruji! I can see "${product.name}" (₹${product.priceInr.toStringAsFixed(0)}) right here in chat.',
+            timestamp: DateTime.now(),
+          ));
+        });
+        _scrollToBottom();
+      });
+    } else {
       _socketService.sendChatMessage(
         sessionId: _sessionId,
         senderName: widget.astrologer.name,
@@ -411,7 +555,7 @@ class _ChatScreenState extends State<ChatScreen> {
         SnackBar(
           backgroundColor: Colors.red.shade700,
           content: Text(
-            'Insufficient wallet balance (₹${appState.walletBalance.toStringAsFixed(0)}). Please recharge ₹${product.priceInr.toStringAsFixed(0)} in Wallet.',
+            'Insufficient wallet balance (₹${appState.walletBalance.toStringAsFixed(0)}). Recharge ₹${product.priceInr.toStringAsFixed(0)} in Wallet.',
           ),
         ),
       );
@@ -495,7 +639,9 @@ class _ChatScreenState extends State<ChatScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              isAstroSide ? 'Customer Consultation' : widget.astrologer.name,
+              isAstroSide
+                  ? (widget.customerNameOverride ?? 'Rohan Malhotra (Demo Chat)')
+                  : widget.astrologer.name,
               style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
             ),
             Text(
@@ -509,7 +655,7 @@ class _ChatScreenState extends State<ChatScreen> {
         actions: [
           if (isAstroSide && !_sessionEnded)
             IconButton(
-              tooltip: 'Recommend Marketplace Item',
+              tooltip: 'Suggest AstroMall Item',
               icon: const Icon(Icons.storefront_outlined, color: Color(0xFFF4C44E)),
               onPressed: _openRecommendProductSheet,
             ),
@@ -608,7 +754,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       margin: const EdgeInsets.symmetric(vertical: 6),
                       padding: const EdgeInsets.all(12),
                       constraints: BoxConstraints(
-                        maxWidth: MediaQuery.of(context).size.width * 0.82,
+                        maxWidth: MediaQuery.of(context).size.width * 0.84,
                       ),
                       decoration: BoxDecoration(
                         color: const Color(0xFFFFFBF0),
@@ -694,9 +840,9 @@ class _ChatScreenState extends State<ChatScreen> {
                             )
                           else
                             const Text(
-                              'Sent to Customer with instant Buy Now button',
+                              '✓ Delivered to Customer with instant Buy Now button',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 11.5,
                                 color: Colors.green,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -758,6 +904,55 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
           ),
 
+          // Quick Action Strip (Suggest AstroMall Item + Test Anti-Bypass + Simulate Customer)
+          if (!_sessionEnded)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(10, 6, 10, 2),
+              color: Theme.of(context).cardColor,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    if (isAstroSide) ...[
+                      ActionChip(
+                        avatar: const Icon(Icons.storefront,
+                            size: 16, color: Color(0xFFF4C44E)),
+                        label: const Text(
+                          'Suggest AstroMall Item',
+                          style: TextStyle(
+                            color: Color(0xFFF4C44E),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
+                        backgroundColor: const Color(0xFF0F172A),
+                        onPressed: _openRecommendProductSheet,
+                      ),
+                      const SizedBox(width: 8),
+                      ActionChip(
+                        avatar: const Icon(Icons.person_outline, size: 16),
+                        label: const Text('Simulate User Msg',
+                            style: TextStyle(fontSize: 11.5)),
+                        onPressed: _simulateIncomingCustomerMessage,
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    ActionChip(
+                      avatar: const Icon(Icons.shield_outlined,
+                          size: 16, color: Colors.red),
+                      label: const Text(
+                        'Test Anti-Bypass',
+                        style: TextStyle(
+                            fontSize: 11.5, fontWeight: FontWeight.w600),
+                      ),
+                      onPressed: _openAntiBypassTestSheet,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
           SafeArea(
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -797,7 +992,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         hintText: _sessionEnded
                             ? 'Consultation ended'
                             : isAstroSide
-                                ? 'Reply or tap store icon to suggest item...'
+                                ? 'Reply or tap Suggest AstroMall Item...'
                                 : 'Type your message...',
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(24),

@@ -183,8 +183,8 @@ class AstrologerPendingScreen extends StatelessWidget {
           const SizedBox(height: 10),
           OutlinedButton.icon(
             onPressed: appState.logout,
-            icon: const Icon(Icons.admin_panel_settings_outlined),
-            label: const Text('Switch to Admin Login to Approve (Demo)'),
+            icon: const Icon(Icons.arrow_back),
+            label: const Text('Back to Login'),
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 13),
             ),

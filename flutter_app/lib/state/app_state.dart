@@ -15,6 +15,10 @@ class AppState extends ChangeNotifier {
   bool _freeChatAvailable = true;
   String _appLanguageCode = 'en';
   bool _isDarkMode = false;
+  final Map<String, String> _registeredUserGmails = {
+    'demo.user@gmail.com': 'Aarav Verma',
+    'rohan.malhotra@gmail.com': 'Rohan Malhotra',
+  };
 
   final List<Astrologer> _astrologers = List<Astrologer>.from(MockData.initialAstrologers);
   final List<AstrologerKycApplication> _kycApplications =
@@ -80,6 +84,18 @@ class AppState extends ChangeNotifier {
   bool get freeChatAvailable => _freeChatAvailable;
   String get appLanguageCode => _appLanguageCode;
   bool get isDarkMode => _isDarkMode;
+  Map<String, String> get registeredUserGmails => Map.unmodifiable(_registeredUserGmails);
+
+  bool isRegisteredUserEmail(String email) =>
+      _registeredUserGmails.containsKey(email.trim().toLowerCase());
+
+  bool registerUserGmailIfNew(String email, String name) {
+    final key = email.trim().toLowerCase();
+    if (_registeredUserGmails.containsKey(key)) return false;
+    _registeredUserGmails[key] = name.trim().isEmpty ? 'Seeker' : name.trim();
+    notifyListeners();
+    return true;
+  }
 
   List<Astrologer> get astrologers => List.unmodifiable(_astrologers);
 
@@ -195,6 +211,9 @@ class AppState extends ChangeNotifier {
     final lower = _userEmail.toLowerCase();
     for (final a in _astrologers) {
       if (a.email.toLowerCase() == lower) return a;
+    }
+    if (lower == 'raghav@astrowithyou.com' && _astrologers.isNotEmpty) {
+      return _astrologers.first;
     }
     return null;
   }

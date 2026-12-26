@@ -375,6 +375,137 @@ class _AstrologerShellState extends State<AstrologerShell>
     return ListView(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
       children: [
+        // 0. TOP LIVE CONSULTATION REQUESTS & 1-TAP DEMO CHAT (Test Suggest Item & Anti-Bypass)
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF0F172A), Color(0xFF1E2952)],
+            ),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFE5B23E), width: 1.2),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.mark_chat_unread_outlined,
+                      color: Color(0xFFF4C44E), size: 22),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      'Live Consultation Desk (Demo Chat)',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF16A34A),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Text(
+                      'LIVE',
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Open a live consultation chat to test In-Chat AstroMall Item Suggestions & Anti-Bypass Contact Masking.',
+                style: TextStyle(color: Colors.white70, fontSize: 12),
+              ),
+              if (appState.incomingChats.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                ...appState.incomingChats.take(1).map(
+                  (req) => Container(
+                    padding: const EdgeInsets.all(10),
+                    margin: const EdgeInsets.only(bottom: 10),
+                    decoration: BoxDecoration(
+                      color: Colors.white10,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      children: [
+                        const CircleAvatar(
+                          radius: 18,
+                          backgroundColor: Color(0xFFE5B23E),
+                          child: Icon(Icons.person,
+                              color: Color(0xFF0F172A), size: 19),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                req.customerName,
+                                style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13.5),
+                              ),
+                              Text(
+                                req.questionPreview,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    color: Colors.white70, fontSize: 11.5),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ] else
+                const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () {
+                    final seekerName = appState.incomingChats.isNotEmpty
+                        ? appState.incomingChats.first.customerName
+                        : 'Rohan Malhotra';
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ChatScreen(
+                          astrologer: astro,
+                          isFreeTrial: false,
+                          customerNameOverride: seekerName,
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.chat, size: 18),
+                  label: const Text(
+                    'Open Live Demo Chat (Test Suggest & Anti-Bypass)',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFE5B23E),
+                    foregroundColor: const Color(0xFF0F172A),
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
         // 1. CONSULTATION CHANNELS CARD (Chat / Call / Video Call)
         _surfaceCard(
           borderColor: const Color(0xFF86EFAC),
@@ -1385,6 +1516,7 @@ class _AstrologerShellState extends State<AstrologerShell>
                                     builder: (_) => ChatScreen(
                                       astrologer: astro,
                                       isFreeTrial: false,
+                                      customerNameOverride: w.customerName,
                                     ),
                                   ),
                                 );
@@ -1957,7 +2089,7 @@ class _AstrologerShellState extends State<AstrologerShell>
         const SizedBox(height: 16),
         Center(
           child: Text(
-            'version 8.0.0',
+            'version 8.1.0',
             style: TextStyle(fontSize: 13.5, color: Colors.grey.shade600),
           ),
         ),
