@@ -17,7 +17,7 @@ import 'partner_engagement_screens.dart';
 import 'partner_history_screens.dart';
 import 'performance_dashboard_screen.dart';
 
-const Color _kPartnerRose = Color(0xFFF39C9B);
+const Color _kPartnerRose = Color(0xFF0F172A);
 
 class AstrologerShell extends StatefulWidget {
   const AstrologerShell({super.key});
@@ -111,12 +111,12 @@ class _AstrologerShellState extends State<AstrologerShell>
       body: IndexedStack(index: _tabIdx, children: pages),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tabIdx,
-        indicatorColor: isDark ? const Color(0xFF2B1E24) : const Color(0xFFFFEFEA),
+        indicatorColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFFFF8E1),
         onDestinationSelected: _switchTab,
         destinations: [
           NavigationDestination(
             icon: const Icon(Icons.home_outlined),
-            selectedIcon: const Icon(Icons.home, color: Color(0xFFD94A3D)),
+            selectedIcon: const Icon(Icons.home, color: Color(0xFFE5B23E)),
             label: AppStrings.t(context, 'home'),
           ),
           NavigationDestination(
@@ -125,13 +125,13 @@ class _AstrologerShellState extends State<AstrologerShell>
               label: Text('${appState.incomingChats.length}'),
               child: const Icon(Icons.shopping_bag_outlined),
             ),
-            selectedIcon: const Icon(Icons.shopping_bag, color: Color(0xFFD94A3D)),
+            selectedIcon: const Icon(Icons.shopping_bag, color: Color(0xFFE5B23E)),
             label: AppStrings.t(context, 'orders'),
           ),
           NavigationDestination(
             icon: const Icon(Icons.account_balance_wallet_outlined),
             selectedIcon:
-                const Icon(Icons.account_balance_wallet, color: Color(0xFFD94A3D)),
+                const Icon(Icons.account_balance_wallet, color: Color(0xFFE5B23E)),
             label: AppStrings.t(context, 'wallet'),
           ),
           NavigationDestination(
@@ -140,12 +140,12 @@ class _AstrologerShellState extends State<AstrologerShell>
               label: Text('${appState.unreadNoticeCount}'),
               child: const Icon(Icons.notifications_none),
             ),
-            selectedIcon: const Icon(Icons.notifications, color: Color(0xFFD94A3D)),
+            selectedIcon: const Icon(Icons.notifications, color: Color(0xFFE5B23E)),
             label: AppStrings.t(context, 'notice'),
           ),
           NavigationDestination(
             icon: const Icon(Icons.person_outline),
-            selectedIcon: const Icon(Icons.person, color: Color(0xFFD94A3D)),
+            selectedIcon: const Icon(Icons.person, color: Color(0xFFE5B23E)),
             label: AppStrings.t(context, 'profile'),
           ),
         ],
@@ -164,7 +164,7 @@ class _AstrologerShellState extends State<AstrologerShell>
     if (_tabIdx == 1) {
       return AppBar(
         backgroundColor: _kPartnerRose,
-        foregroundColor: const Color(0xFF1E293B),
+        foregroundColor: Colors.white,
         elevation: 0,
         title: Text(
           AppStrings.t(context, 'orders'),
@@ -265,11 +265,11 @@ class _AstrologerShellState extends State<AstrologerShell>
       );
     }
 
-    // TAB 0: HOME (Compact White Partner Header)
+    // TAB 0: HOME (Unified Cosmic Navy Brand Header)
     final isOnline = astro.isAnyChannelOnline;
     return AppBar(
-      backgroundColor: isDark ? const Color(0xFF111827) : Colors.white,
-      foregroundColor: isDark ? Colors.white : const Color(0xFF0F172A),
+      backgroundColor: const Color(0xFF0F172A),
+      foregroundColor: Colors.white,
       elevation: 0.5,
       titleSpacing: 12,
       title: Row(
@@ -287,10 +287,10 @@ class _AstrologerShellState extends State<AstrologerShell>
             child: Container(
               padding: const EdgeInsets.all(7),
               decoration: BoxDecoration(
-                color: isDark ? Colors.white10 : const Color(0xFFF1F5F9),
+                color: Colors.white12,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(Icons.sync, size: 18),
+              child: const Icon(Icons.sync, size: 18, color: Color(0xFFF4C44E)),
             ),
           ),
           const SizedBox(width: 10),
@@ -556,13 +556,13 @@ class _AstrologerShellState extends State<AstrologerShell>
           onTap: () => _openRestTimeEditor(context, appState, astro),
           borderRadius: BorderRadius.circular(14),
           child: _surfaceCard(
-            borderColor: const Color(0xFFFECACA),
+            borderColor: const Color(0xFFE5B23E),
             child: Row(
               children: [
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFF1F2),
+                    color: const Color(0xFFFFF8E1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Icon(Icons.nightlight_round, color: Color(0xFFF472B6)),
@@ -594,7 +594,7 @@ class _AstrologerShellState extends State<AstrologerShell>
           decoration: BoxDecoration(
             color: Theme.of(context).cardColor,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFFCA5A5)),
+            border: Border.all(color: const Color(0xFFE5B23E)),
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(
@@ -645,7 +645,7 @@ class _AstrologerShellState extends State<AstrologerShell>
                         side: BorderSide(
                           color: astro.monthlyEarningAcknowledged
                               ? Colors.green
-                              : const Color(0xFFFCA5A5),
+                              : const Color(0xFFE5B23E),
                         ),
                       ),
                       child: Text(astro.monthlyEarningAcknowledged ? 'Done' : 'Acknowledge'),
@@ -667,12 +667,12 @@ class _AstrologerShellState extends State<AstrologerShell>
                       Text(
                         'View Invoice',
                         style: TextStyle(
-                          color: Color(0xFFD94A3D),
+                          color: Color(0xFF0F172A),
                           fontWeight: FontWeight.w600,
                           fontSize: 12.5,
                         ),
                       ),
-                      Icon(Icons.chevron_right, size: 18, color: Color(0xFFD94A3D)),
+                      Icon(Icons.chevron_right, size: 18, color: Color(0xFF0F172A)),
                     ],
                   ),
                 ),
@@ -743,7 +743,7 @@ class _AstrologerShellState extends State<AstrologerShell>
                   FilledButton(
                     onPressed: () => _pickVideoIntroduction(context, appState, astro),
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFFEF8B80),
+                      backgroundColor: const Color(0xFF0F172A),
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
                     ),
@@ -782,7 +782,7 @@ class _AstrologerShellState extends State<AstrologerShell>
                         ),
                       ),
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Color(0xFFFCA5A5)),
+                        side: const BorderSide(color: Color(0xFFE5B23E)),
                       ),
                       child: const Text('Check Performance'),
                     ),
@@ -811,7 +811,7 @@ class _AstrologerShellState extends State<AstrologerShell>
                             style: const TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 15,
-                              color: Color(0xFFD94A3D),
+                              color: Color(0xFF0F172A),
                             ),
                           ),
                           Text(
@@ -1252,7 +1252,7 @@ class _AstrologerShellState extends State<AstrologerShell>
                   const Row(
                     children: [
                       Icon(Icons.play_circle_outline,
-                          color: Color(0xFFD94A3D), size: 22),
+                          color: Color(0xFF0F172A), size: 22),
                       SizedBox(width: 8),
                       Text('Training Videos',
                           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15.5)),
@@ -1264,7 +1264,7 @@ class _AstrologerShellState extends State<AstrologerShell>
                       MaterialPageRoute(builder: (_) => const TrainingVideosScreen()),
                     ),
                     child: const Text('View All',
-                        style: TextStyle(color: Color(0xFFD94A3D))),
+                        style: TextStyle(color: Color(0xFF0F172A))),
                   ),
                 ],
               ),
@@ -1336,9 +1336,9 @@ class _AstrologerShellState extends State<AstrologerShell>
           elevation: 0.5,
           child: TabBar(
             controller: _ordersTabCtrl,
-            labelColor: const Color(0xFFD94A3D),
+            labelColor: appState.isDarkMode ? const Color(0xFFF4C44E) : const Color(0xFF0F172A),
             unselectedLabelColor: Colors.grey.shade600,
-            indicatorColor: const Color(0xFFD94A3D),
+            indicatorColor: const Color(0xFFE5B23E),
             indicatorWeight: 2.5,
             labelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
             tabs: [
@@ -1847,7 +1847,7 @@ class _AstrologerShellState extends State<AstrologerShell>
             children: [
               _profileMenuRow(
                 icon: Icons.account_circle,
-                iconColor: const Color(0xFFEF7472),
+                iconColor: const Color(0xFF0F172A),
                 title: AppStrings.t(context, 'complete_profile'),
                 onTap: () => Navigator.push(
                   context,
@@ -1924,14 +1924,14 @@ class _AstrologerShellState extends State<AstrologerShell>
               ),
               _profileToggleRow(
                 icon: Icons.nightlight_outlined,
-                iconColor: const Color(0xFFEF7472),
+                iconColor: const Color(0xFF0F172A),
                 title: AppStrings.t(context, 'dark_mode'),
                 value: appState.isDarkMode,
                 onChanged: (v) => appState.toggleDarkMode(v),
               ),
               _profileToggleRow(
                 icon: Icons.person_add_alt_1_outlined,
-                iconColor: const Color(0xFFEF7472),
+                iconColor: const Color(0xFF0F172A),
                 title: AppStrings.t(context, 'get_new_user_calls'),
                 showInfo: true,
                 value: astro.getNewUserCalls,
@@ -1942,7 +1942,7 @@ class _AstrologerShellState extends State<AstrologerShell>
               ),
               _profileToggleRow(
                 icon: Icons.help_outline,
-                iconColor: const Color(0xFFEF7472),
+                iconColor: const Color(0xFF0F172A),
                 title: AppStrings.t(context, 'user_questions'),
                 value: astro.userQuestionsEnabled,
                 isLast: true,
@@ -1957,7 +1957,7 @@ class _AstrologerShellState extends State<AstrologerShell>
         const SizedBox(height: 16),
         Center(
           child: Text(
-            'version 7.1.0',
+            'version 8.0.0',
             style: TextStyle(fontSize: 13.5, color: Colors.grey.shade600),
           ),
         ),

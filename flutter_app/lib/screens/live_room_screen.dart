@@ -6,6 +6,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../config/app_config.dart';
 import '../data/mock_data.dart';
 import '../models/models.dart';
+import '../services/contact_guard.dart';
 import '../services/socket_service.dart';
 import '../state/app_state.dart';
 
@@ -298,10 +299,20 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with WidgetsBindingObse
     }
   }
 
+  final List<String> _myLiveCommentHistory = [];
+
   void _sendComment() {
-    final text = _commentCtrl.text.trim();
-    if (text.isEmpty) return;
+    final rawText = _commentCtrl.text.trim();
+    if (rawText.isEmpty) return;
     final appState = AppStateScope.of(context);
+    final guard = ContactGuard.sanitize(rawText, recentOwnMessages: _myLiveCommentHistory);
+    _myLiveCommentHistory.add(rawText);
+    final text = guard.sanitizedText;
+    if (guard.wasMasked) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(backgroundColor: Colors.red.shade700, content: Text(guard.warningReason ?? 'Contact info masked.')),
+      );
+    }
 
     if (AppConfig.demoMode) {
       setState(() {

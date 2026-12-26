@@ -120,7 +120,7 @@ class _LoginScreenState extends State<LoginScreen> {
       case UserRole.astrologer:
         appState.login(
           role: UserRole.astrologer,
-          name: 'Naitik',
+          name: 'Acharya Vedansh',
           email: 'raghav@astrowithyou.com',
         );
         break;

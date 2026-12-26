@@ -10,7 +10,7 @@ import '../widgets/brand_logo.dart';
 import '../widgets/north_indian_chart.dart';
 import 'partner_engagement_screens.dart';
 
-const Color _kPartnerRose = Color(0xFFF39C9B);
+const Color _kPartnerRose = Color(0xFF0F172A);
 
 /// Shared diagonal "Loyal" golden ribbon banner used across History & Assistant Chat
 class LoyalCornerRibbon extends StatelessWidget {
@@ -904,7 +904,7 @@ class _AstromallOrdersScreenState extends State<AstromallOrdersScreen> {
                             margin: const EdgeInsets.only(bottom: 10),
                             child: ListTile(
                               leading: const CircleAvatar(
-                                backgroundColor: Color(0xFFFFEFEA),
+                                backgroundColor: Color(0xFFFFF8E1),
                                 child: Icon(Icons.chat_bubble_outline,
                                     color: _kPartnerRose, size: 18),
                               ),
@@ -945,7 +945,7 @@ class _AstromallOrdersScreenState extends State<AstromallOrdersScreen> {
                   onPressed: () => _openListingsSheet(context),
                   style: FilledButton.styleFrom(
                     backgroundColor: _kPartnerRose,
-                    foregroundColor: const Color(0xFF0F172A),
+                    foregroundColor: const Color(0xFFF4C44E),
                     padding: const EdgeInsets.symmetric(vertical: 13),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10)),
@@ -1012,7 +1012,7 @@ class _AstromallOrdersScreenState extends State<AstromallOrdersScreen> {
         padding: const EdgeInsets.symmetric(vertical: 11),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: active ? const Color(0xFFEB7E84) : const Color(0xFFECECEC),
+          color: active ? const Color(0xFF0F172A) : const Color(0xFFECECEC),
           borderRadius: BorderRadius.circular(14),
         ),
         child: Text(

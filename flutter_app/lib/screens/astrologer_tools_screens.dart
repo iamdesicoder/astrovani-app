@@ -5,7 +5,7 @@ import '../state/app_state.dart';
 import 'call_session_screen.dart';
 import 'chat_screen.dart';
 
-const Color _kPartnerRose = Color(0xFFF39C9B);
+const Color _kPartnerRose = Color(0xFF0F172A);
 
 // --- 1. LOYAL USERS RE-ENGAGEMENT SCREEN ---
 class LoyalUsersScreen extends StatelessWidget {

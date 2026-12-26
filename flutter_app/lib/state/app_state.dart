@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../data/mock_data.dart';
 import '../models/models.dart';
+import '../services/contact_guard.dart';
+import '../services/pseudonym_generator.dart';
 
 class AppState extends ChangeNotifier {
   bool _isLoggedIn = false;
@@ -274,8 +276,11 @@ class AppState extends ChangeNotifier {
       isActive: false,
       badgeTag: product.badgeTag,
       approvalStatus: ListingApprovalStatus.pending,
-      adminRemarks: 'Awaiting Admin review & approval',
+      adminRemarks: 'Awaiting Admin review, image verification & commission setup',
       requestedAt: DateTime.now(),
+      imagePaths: product.imagePaths,
+      adminCommissionPercent: product.adminCommissionPercent,
+      stockQuantity: product.stockQuantity,
     );
     _astromallProducts.insert(0, req);
     _notices.insert(
@@ -291,15 +296,22 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void approveAstromallListing(String productId, {double? approvedPrice}) {
+  void approveAstromallListing(
+    String productId, {
+    double? approvedPrice,
+    double? adminCommissionPercent,
+  }) {
     final idx = _astromallProducts.indexWhere((p) => p.id == productId);
     if (idx == -1) return;
     final p = _astromallProducts[idx];
+    final comm = (adminCommissionPercent ?? p.adminCommissionPercent).clamp(0.0, 90.0);
     final updated = p.copyWith(
       priceInr: approvedPrice ?? p.priceInr,
+      adminCommissionPercent: comm,
       approvalStatus: ListingApprovalStatus.approved,
       isActive: true,
-      adminRemarks: 'Approved by Admin & live on User AstroMall.',
+      adminRemarks:
+          'Approved by Admin (${comm.toStringAsFixed(0)}% Admin commission) & live on User AstroMall.',
     );
     _astromallProducts[idx] = updated;
     _notices.insert(
@@ -307,7 +319,8 @@ class AppState extends ChangeNotifier {
       PartnerNotice(
         id: 'not_app_${DateTime.now().millisecondsSinceEpoch}',
         title: 'AstroMall Listing Approved!',
-        body: 'Admin approved "${updated.name}" at ₹${updated.priceInr.toStringAsFixed(0)}. It is now LIVE for all users.',
+        body:
+            'Admin approved "${updated.name}" at ₹${updated.priceInr.toStringAsFixed(0)} (Admin Commission: ${comm.toStringAsFixed(0)}%, Your Share: ${(100 - comm).toStringAsFixed(0)}%). It is now LIVE for all users.',
         tag: 'AstroMall',
         createdAt: DateTime.now(),
       ),
@@ -367,7 +380,10 @@ class AppState extends ChangeNotifier {
     );
 
     final now = DateTime.now();
-    final partnerShare = double.parse((total * 0.25).toStringAsFixed(2));
+    final commRatio = (product.adminCommissionPercent.clamp(0.0, 95.0)) / 100.0;
+    final partnerShare = product.listedByRole == 'Astrologer'
+        ? double.parse((total * (1.0 - commRatio)).toStringAsFixed(2))
+        : double.parse((total * 0.25).toStringAsFixed(2));
     final orderIdNum = '${6944915000000 + (now.millisecondsSinceEpoch % 999999)}';
     final userCode =
         'AWY-${_userName.replaceAll(RegExp(r"[^A-Za-z]"), "").padRight(2, "U").substring(0, 2).toUpperCase()}${(now.millisecondsSinceEpoch % 8999 + 1000)}';
@@ -534,17 +550,26 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void sendAssistantMessage(String threadId, String text) {
+  ContactGuardResult sendAssistantMessage(String threadId, String text) {
     final idx = _assistantThreads.indexWhere((t) => t.id == threadId);
-    if (idx == -1) return;
+    if (idx == -1) {
+      return ContactGuardResult(sanitizedText: text, wasMasked: false);
+    }
     final t = _assistantThreads[idx];
-    final nextMsgs = List<String>.from(t.messages)..add('Assistant: $text');
+    final prevMine = t.messages
+        .where((m) => m.startsWith('Assistant:'))
+        .map((m) => m.replaceFirst('Assistant:', '').trim())
+        .toList();
+    final guard = ContactGuard.sanitize(text, recentOwnMessages: prevMine);
+    final safeText = guard.sanitizedText;
+    final nextMsgs = List<String>.from(t.messages)..add('Assistant: $safeText');
     _assistantThreads[idx] = t.copyWith(
-      lastMessage: text,
+      lastMessage: safeText,
       timestampLabel: DateFormat('dd MMM yy, hh:mm a').format(DateTime.now()),
       messages: nextMsgs,
     );
     notifyListeners();
+    return guard;
   }
 
   AssistantThread ensureAssistantThread({
@@ -921,16 +946,21 @@ class AppState extends ChangeNotifier {
     required String applicationId,
     required double approvedRatePerMin,
     required double commissionPercent,
-    String remarks = 'Documents & KYC verified successfully.',
+    String? assignedPublicName,
+    String remarks = 'Documents, Live Photo & Video KYC verified successfully.',
   }) {
     final idx = _kycApplications.indexWhere((a) => a.id == applicationId);
     if (idx == -1) return;
+
+    final publicAlias = (assignedPublicName != null && assignedPublicName.trim().isNotEmpty)
+        ? assignedPublicName.trim()
+        : PseudonymGenerator.generateUnique(_astrologers.map((a) => a.name));
 
     final updated = _kycApplications[idx].copyWith(
       status: KycStatus.approved,
       approvedRatePerMin: approvedRatePerMin,
       commissionPercent: commissionPercent,
-      adminRemarks: remarks,
+      adminRemarks: '$remarks • Assigned Public Alias: $publicAlias',
       reviewedAt: DateTime.now(),
     );
     _kycApplications[idx] = updated;
@@ -938,7 +968,7 @@ class AppState extends ChangeNotifier {
     final existingIdx = _astrologers.indexWhere(
       (a) => a.email.toLowerCase() == updated.email.toLowerCase(),
     );
-    final initials = updated.fullName
+    final initials = publicAlias
         .trim()
         .split(RegExp(r'\s+'))
         .take(2)
@@ -948,7 +978,7 @@ class AppState extends ChangeNotifier {
     final newAstro = Astrologer(
       id: 'astro_${DateTime.now().millisecondsSinceEpoch}',
       partnerCode: '${14735 + _astrologers.length}',
-      name: updated.fullName,
+      name: publicAlias,
       realName: updated.fullName,
       email: updated.email.toLowerCase(),
       registeredPhone: updated.phone,

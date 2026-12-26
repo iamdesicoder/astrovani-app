@@ -21,8 +21,8 @@ class AstrologerPendingScreen extends StatelessWidget {
         actions: [
           TextButton.icon(
             onPressed: appState.logout,
-            icon: const Icon(Icons.logout, color: Color(0xFFF4B400), size: 18),
-            label: const Text('Switch Role', style: TextStyle(color: Color(0xFFF4B400))),
+            icon: const Icon(Icons.logout, color: Color(0xFFE5B23E), size: 18),
+            label: const Text('Switch Role', style: TextStyle(color: Color(0xFFE5B23E))),
           ),
         ],
       ),
@@ -35,7 +35,7 @@ class AstrologerPendingScreen extends StatelessWidget {
               color: isRejected ? Colors.red.shade50 : const Color(0xFFFFF8E1),
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
-                color: isRejected ? Colors.red.shade300 : const Color(0xFFF4B400),
+                color: isRejected ? Colors.red.shade300 : const Color(0xFFE5B23E),
               ),
             ),
             child: Column(
@@ -120,6 +120,17 @@ class AstrologerPendingScreen extends StatelessWidget {
                             '${app.profilePhoto!.fileName} • ${app.profilePhoto!.readableSize}',
                             style: const TextStyle(fontSize: 11)),
                       ),
+                    if (app.videoKyc != null)
+                      ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.video_camera_front, color: Colors.green),
+                        title: const Text('Automated Video KYC',
+                            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                        subtitle: Text(
+                            'Liveness ${app.videoKyc!.livenessScore}% • Spoken OTP ${app.videoKyc!.spokenOtpCode} (${app.videoKyc!.durationSeconds}s)',
+                            style: const TextStyle(fontSize: 11)),
+                      ),
                     if (app.livePhoto != null)
                       ListTile(
                         dense: true,
@@ -165,7 +176,7 @@ class AstrologerPendingScreen extends StatelessWidget {
               icon: const Icon(Icons.refresh),
               label: const Text('Re-Submit KYC Documents'),
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF1A1A2E),
+                backgroundColor: const Color(0xFF0F172A),
                 padding: const EdgeInsets.symmetric(vertical: 14),
               ),
             ),

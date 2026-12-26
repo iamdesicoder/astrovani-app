@@ -4,7 +4,7 @@ import '../models/models.dart';
 import '../state/app_state.dart';
 import 'partner_history_screens.dart';
 
-const Color _kPartnerRose = Color(0xFFF39C9B);
+const Color _kPartnerRose = Color(0xFF0F172A);
 
 // ==============================================================================
 // 1. ASSISTANT CHAT (Active Users | Connect Again) + THREAD DETAIL
@@ -316,8 +316,16 @@ class _AssistantThreadDetailScreenState extends State<AssistantThreadDetailScree
                       icon: const Icon(Icons.send, color: Colors.white, size: 19),
                       onPressed: () {
                         if (_msgCtrl.text.trim().isEmpty) return;
-                        appState.sendAssistantMessage(thread.id, _msgCtrl.text.trim());
+                        final res = appState.sendAssistantMessage(thread.id, _msgCtrl.text.trim());
                         _msgCtrl.clear();
+                        if (res.wasMasked) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              backgroundColor: Colors.red.shade700,
+                              content: Text(res.warningReason ?? 'Contact info masked.'),
+                            ),
+                          );
+                        }
                       },
                     ),
                   ),
@@ -669,7 +677,7 @@ class SuggestedRemediesScreen extends StatelessWidget {
                       ),
                       style: FilledButton.styleFrom(
                         backgroundColor: _kPartnerRose,
-                        foregroundColor: const Color(0xFF0F172A),
+                        foregroundColor: const Color(0xFFF4C44E),
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10)),
@@ -698,7 +706,7 @@ class SuggestedRemediesScreen extends StatelessWidget {
                   _squareIconBtn(
                     icon: Icons.assignment_outlined,
                     color: _kPartnerRose,
-                    bg: const Color(0xFFFFF1F2),
+                    bg: const Color(0xFFFFF8E1),
                     onTap: () {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text(r.details)),
@@ -984,7 +992,7 @@ class _PartnerOffersScreenState extends State<PartnerOffersScreen>
                               ),
                               label: Text(f),
                               selected: active,
-                              selectedColor: const Color(0xFFFFF1F2),
+                              selectedColor: const Color(0xFFFFF8E1),
                               side: BorderSide(
                                   color: active ? _kPartnerRose : Colors.grey.shade400),
                               onSelected: (_) => setState(() => _historyFilter = f),
@@ -1371,7 +1379,7 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
           // Flagged Reviews 0/10 Quota Card
           Container(
             width: double.infinity,
-            color: const Color(0xFFFFF5F5),
+            color: const Color(0xFFFFFBF0),
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1577,7 +1585,7 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
       avatar: Icon(icon, size: 15),
       label: Text(label),
       selected: active,
-      selectedColor: const Color(0xFFFFF1F2),
+      selectedColor: const Color(0xFFFFF8E1),
       side: BorderSide(color: active ? _kPartnerRose : Colors.grey.shade400),
       onSelected: (_) => setState(() => _channelFilter = label),
     );

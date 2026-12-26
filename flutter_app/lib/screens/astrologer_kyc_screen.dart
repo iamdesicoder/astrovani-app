@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
+import 'video_kyc_screen.dart';
 
 class AstrologerKycScreen extends StatefulWidget {
   final String prefillName;
@@ -55,6 +56,7 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
   // Step 3A: Separate Profile Picture (Upload) & Live Photo (Camera Capture)
   UploadedDocument? _profilePhoto;
   UploadedDocument? _livePhoto;
+  VideoKycRecord? _videoKyc;
 
   // Step 3B: Identity & Qualification Documents
   static const List<String> _requiredDocs = [
@@ -161,6 +163,33 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
     }
   }
 
+
+  /// Automated Guided Video KYC (Blink + Head Turn + Spoken OTP + ID Hold)
+  Future<void> _startVideoKyc() async {
+    final result = await Navigator.push<VideoKycRecord>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => VideoKycRecorderScreen(applicantName: _nameCtrl.text.trim()),
+      ),
+    );
+    if (result == null || !mounted) return;
+    setState(() {
+      _videoKyc = result;
+      // Also auto-fill live photo from Video KYC frame if not captured yet
+      if (_livePhoto == null && result.frameSnapshotPath != null) {
+        _livePhoto = UploadedDocument(
+          docType: 'Live Verification Photo (Video KYC Frame)',
+          fileName: 'video_kyc_frame_${result.spokenOtpCode}.jpg',
+          sizeBytes: 245000,
+          localPath: result.frameSnapshotPath,
+          uploadedAt: result.recordedAt,
+          isLiveCaptured: true,
+        );
+      }
+    });
+    _showSnack('Automated Video KYC completed (Liveness ${result.livenessScore}%).');
+  }
+
   Future<void> _pickRealDocument(String docType) async {
     try {
       final PlatformFile? file = await FilePicker.pickFile(
@@ -209,6 +238,17 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
         sizeBytes: 274100,
         uploadedAt: DateTime.now(),
         isLiveCaptured: true,
+      );
+      _videoKyc ??= VideoKycRecord(
+        spokenOtpCode: '7391',
+        durationSeconds: 10,
+        livenessScore: 98,
+        completedChecks: const [
+          'Face Centered & Eye Blink Liveness Verified',
+          'Left & Right Head Turn Verified',
+          'Govt ID Held Near Face + Spoken OTP (7391)',
+        ],
+        recordedAt: DateTime.now(),
       );
       _consentChecked = true;
     });
@@ -298,6 +338,10 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
         _showSnack('Please capture your Live Verification Photo using the Camera.');
         return false;
       }
+      if (_videoKyc == null) {
+        _showSnack('Please complete the Automated Video KYC verification.');
+        return false;
+      }
       for (final req in _requiredDocs) {
         if (!_uploadedDocs.containsKey(req)) {
           _showSnack('Please upload: $req');
@@ -336,6 +380,7 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
       upiId: _upiCtrl.text.trim(),
       profilePhoto: _profilePhoto,
       livePhoto: _livePhoto,
+      videoKyc: _videoKyc,
       documents: _uploadedDocs.values.toList(),
       status: KycStatus.pending,
       submittedAt: DateTime.now(),
@@ -375,7 +420,7 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
       ),
       child: Icon(
         doc != null ? Icons.check_circle : fallbackIcon,
-        color: doc != null ? Colors.green : const Color(0xFF1A1A2E),
+        color: doc != null ? Colors.green : const Color(0xFF0F172A),
         size: 28,
       ),
     );
@@ -391,7 +436,7 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
             onPressed: _fillDemoProfileAndKyc,
             child: const Text(
               'Auto-Fill Demo',
-              style: TextStyle(color: Color(0xFFF4B400), fontSize: 12),
+              style: TextStyle(color: Color(0xFFE5B23E), fontSize: 12),
             ),
           ),
         ],
@@ -423,8 +468,8 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
                   child: FilledButton(
                     onPressed: details.onStepContinue,
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF1A1A2E),
-                      foregroundColor: const Color(0xFFF4B400),
+                      backgroundColor: const Color(0xFF0F172A),
+                      foregroundColor: const Color(0xFFE5B23E),
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                     child: Text(
@@ -528,7 +573,7 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
                     return FilterChip(
                       label: Text(s, style: const TextStyle(fontSize: 12)),
                       selected: _selectedSpecialties.contains(s),
-                      selectedColor: const Color(0xFFF4B400),
+                      selectedColor: const Color(0xFFE5B23E),
                       onSelected: (v) {
                         setState(() {
                           if (v) {
@@ -551,7 +596,7 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
                     return FilterChip(
                       label: Text(l, style: const TextStyle(fontSize: 12)),
                       selected: _selectedLanguages.contains(l),
-                      selectedColor: const Color(0xFFF4B400),
+                      selectedColor: const Color(0xFFE5B23E),
                       onSelected: (v) {
                         setState(() {
                           if (v) {
@@ -734,7 +779,7 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                     side: BorderSide(
-                      color: _livePhoto != null ? Colors.green : const Color(0xFFF4B400),
+                      color: _livePhoto != null ? Colors.green : const Color(0xFFE5B23E),
                       width: 1.4,
                     ),
                   ),
@@ -800,9 +845,91 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
                           icon: const Icon(Icons.camera_alt, size: 16),
                           label: Text(_livePhoto != null ? 'Retake' : 'Capture'),
                           style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFF1A1A2E),
-                            foregroundColor: const Color(0xFFF4B400),
+                            backgroundColor: const Color(0xFF0F172A),
+                            foregroundColor: const Color(0xFFE5B23E),
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+
+                // C. AUTOMATED VIDEO KYC (GUIDED LIVENESS + SPOKEN OTP)
+                Card(
+                  margin: const EdgeInsets.only(bottom: 16),
+                  color: const Color(0xFFF0F9FF),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(
+                      color: _videoKyc != null ? Colors.green : const Color(0xFF0F172A),
+                      width: 1.4,
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 58,
+                          height: 58,
+                          decoration: BoxDecoration(
+                            color: _videoKyc != null
+                                ? Colors.green.shade50
+                                : const Color(0xFF0F172A),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: _videoKyc != null
+                                  ? Colors.green
+                                  : const Color(0xFFE5B23E),
+                            ),
+                          ),
+                          child: Icon(
+                            _videoKyc != null
+                                ? Icons.verified_rounded
+                                : Icons.video_camera_front_rounded,
+                            color: _videoKyc != null
+                                ? Colors.green
+                                : const Color(0xFFF4C44E),
+                            size: 28,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Automated Video KYC (10s) *',
+                                style: TextStyle(
+                                    fontWeight: FontWeight.bold, fontSize: 13.5),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                _videoKyc != null
+                                    ? 'Passed • Liveness ${_videoKyc!.livenessScore}% • Code ${_videoKyc!.spokenOtpCode} (${_videoKyc!.durationSeconds}s)'
+                                    : 'Guided blink, head-turn & spoken OTP liveness check with your Govt ID.',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: _videoKyc != null
+                                      ? Colors.green.shade800
+                                      : Colors.grey.shade700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        FilledButton.icon(
+                          onPressed: _startVideoKyc,
+                          icon: const Icon(Icons.videocam, size: 16),
+                          label: Text(_videoKyc != null ? 'Redo' : 'Start'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF0F172A),
+                            foregroundColor: const Color(0xFFF4C44E),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 8),
                           ),
                         ),
                       ],
@@ -838,7 +965,7 @@ class _AstrologerKycScreenState extends State<AstrologerKycScreen> {
                             uploaded != null
                                 ? Icons.check_circle
                                 : Icons.upload_file_outlined,
-                            color: uploaded != null ? Colors.green : const Color(0xFF1A1A2E),
+                            color: uploaded != null ? Colors.green : const Color(0xFF0F172A),
                           ),
                           const SizedBox(width: 10),
                           Expanded(

@@ -34,6 +34,27 @@ class UploadedDocument {
   }
 }
 
+
+class VideoKycRecord {
+  final String? videoPath;
+  final String? frameSnapshotPath;
+  final String spokenOtpCode;
+  final int durationSeconds;
+  final int livenessScore;
+  final List<String> completedChecks;
+  final DateTime recordedAt;
+
+  const VideoKycRecord({
+    this.videoPath,
+    this.frameSnapshotPath,
+    required this.spokenOtpCode,
+    required this.durationSeconds,
+    this.livenessScore = 98,
+    required this.completedChecks,
+    required this.recordedAt,
+  });
+}
+
 class AstrologerKycApplication {
   final String id;
   final String fullName;
@@ -54,6 +75,7 @@ class AstrologerKycApplication {
 
   final UploadedDocument? profilePhoto;
   final UploadedDocument? livePhoto;
+  final VideoKycRecord? videoKyc;
   final List<UploadedDocument> documents;
 
   final KycStatus status;
@@ -81,6 +103,7 @@ class AstrologerKycApplication {
     required this.upiId,
     this.profilePhoto,
     this.livePhoto,
+    this.videoKyc,
     required this.documents,
     required this.status,
     this.adminRemarks = '',
@@ -104,6 +127,7 @@ class AstrologerKycApplication {
     DateTime? reviewedAt,
     UploadedDocument? profilePhoto,
     UploadedDocument? livePhoto,
+    VideoKycRecord? videoKyc,
     List<UploadedDocument>? documents,
   }) {
     return AstrologerKycApplication(
@@ -124,6 +148,7 @@ class AstrologerKycApplication {
       upiId: upiId,
       profilePhoto: profilePhoto ?? this.profilePhoto,
       livePhoto: livePhoto ?? this.livePhoto,
+      videoKyc: videoKyc ?? this.videoKyc,
       documents: documents ?? this.documents,
       status: status ?? this.status,
       adminRemarks: adminRemarks ?? this.adminRemarks,
@@ -1092,6 +1117,9 @@ class AstromallProduct {
   final ListingApprovalStatus approvalStatus;
   final String adminRemarks;
   final DateTime? requestedAt;
+  final List<String> imagePaths;
+  final double adminCommissionPercent;
+  final int stockQuantity;
 
   const AstromallProduct({
     required this.id,
@@ -1107,6 +1135,9 @@ class AstromallProduct {
     this.approvalStatus = ListingApprovalStatus.approved,
     this.adminRemarks = '',
     this.requestedAt,
+    this.imagePaths = const [],
+    this.adminCommissionPercent = 25.0,
+    this.stockQuantity = 20,
   });
 
   AstromallProduct copyWith({
@@ -1117,6 +1148,9 @@ class AstromallProduct {
     bool? isActive,
     ListingApprovalStatus? approvalStatus,
     String? adminRemarks,
+    List<String>? imagePaths,
+    double? adminCommissionPercent,
+    int? stockQuantity,
   }) =>
       AstromallProduct(
         id: id,
@@ -1132,6 +1166,10 @@ class AstromallProduct {
         approvalStatus: approvalStatus ?? this.approvalStatus,
         adminRemarks: adminRemarks ?? this.adminRemarks,
         requestedAt: requestedAt,
+        imagePaths: imagePaths ?? this.imagePaths,
+        adminCommissionPercent:
+            adminCommissionPercent ?? this.adminCommissionPercent,
+        stockQuantity: stockQuantity ?? this.stockQuantity,
       );
 }
 
@@ -1249,6 +1287,8 @@ class ChatMessage {
   final String senderName;
   final String text;
   final DateTime timestamp;
+  final AstromallProduct? recommendedProduct;
+  final bool wasContactMasked;
 
   const ChatMessage({
     required this.id,
@@ -1256,6 +1296,8 @@ class ChatMessage {
     required this.senderName,
     required this.text,
     required this.timestamp,
+    this.recommendedProduct,
+    this.wasContactMasked = false,
   });
 }
 

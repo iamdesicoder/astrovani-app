@@ -10,7 +10,7 @@ import '../state/app_state.dart';
 import 'astrologer_tools_screens.dart';
 import 'performance_dashboard_screen.dart';
 
-const Color _kPartnerRose = Color(0xFFF39C9B);
+const Color _kPartnerRose = Color(0xFF0F172A);
 
 // ==============================================================================
 // 1. PARTNER SETTINGS SCREEN (Exact 13-Tile Grid)
@@ -579,7 +579,7 @@ class SupportChatScreen extends StatelessWidget {
                         margin: const EdgeInsets.only(bottom: 10),
                         child: ListTile(
                           leading: const CircleAvatar(
-                            backgroundColor: Color(0xFFFFEFEA),
+                            backgroundColor: Color(0xFFFFF8E1),
                             child: Icon(Icons.support_agent, color: _kPartnerRose),
                           ),
                           title: Text(t.subject,
@@ -1165,7 +1165,7 @@ class _AstrologerProfileEditScreenState extends State<AstrologerProfileEditScree
                 borderSide: BorderSide(color: _kPartnerRose),
               ),
               focusedBorder: const UnderlineInputBorder(
-                borderSide: BorderSide(color: Color(0xFFD94A3D), width: 1.8),
+                borderSide: BorderSide(color: Color(0xFF0F172A), width: 1.8),
               ),
             ),
           ),

@@ -74,8 +74,8 @@ class _PerformanceDashboardScreenState extends State<PerformanceDashboardScreen>
     return Scaffold(
       backgroundColor: const Color(0xFFFDFBF7),
       appBar: AppBar(
-        backgroundColor: const Color(0xFFFFF1ED),
-        foregroundColor: const Color(0xFF1A1A2E),
+        backgroundColor: const Color(0xFF0F172A),
+        foregroundColor: Colors.white,
         elevation: 0,
         title: const Text(
           'Performance Dashboard',
@@ -105,7 +105,7 @@ class _PerformanceDashboardScreenState extends State<PerformanceDashboardScreen>
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
             decoration: const BoxDecoration(
               gradient: LinearGradient(
-                colors: [Color(0xFFFFF1ED), Color(0xFFFFF8F2)],
+                colors: [Color(0xFF0F172A), Color(0xFF1E2952)],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
               ),
@@ -142,7 +142,7 @@ class _PerformanceDashboardScreenState extends State<PerformanceDashboardScreen>
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF1A1A2E),
+                        color: Colors.white,
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -193,11 +193,11 @@ class _PerformanceDashboardScreenState extends State<PerformanceDashboardScreen>
                       children: [
                         SizedBox(width: 24),
                         Text('Rising Star',
-                            style: TextStyle(fontSize: 12, color: Color(0xFF334155))),
+                            style: TextStyle(fontSize: 12, color: Color(0xFFF4C44E))),
                         Text('Top choice',
-                            style: TextStyle(fontSize: 12, color: Color(0xFF334155))),
+                            style: TextStyle(fontSize: 12, color: Colors.white70)),
                         Text('Celebrity',
-                            style: TextStyle(fontSize: 12, color: Color(0xFF334155))),
+                            style: TextStyle(fontSize: 12, color: Colors.white70)),
                       ],
                     ),
                   ],
